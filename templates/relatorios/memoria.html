@@ -1,0 +1,64 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <title>Memória de cálculo · {{ declaracao.servidor.siape }}</title>
+  <link rel="stylesheet" href="{% static 'css/suap-ifmg.css' %}">
+</head>
+<body class="impressao">
+  <header class="cabecalho-doc">
+    <img src="{% static 'img/ifmg-logo.svg' %}" alt="IFMG" class="logo-ifmg">
+    <div>
+      <strong>Instituto Federal de Minas Gerais</strong>
+      <p>Quitação de Plano de Saúde — Cálculo de Acertos Financeiros</p>
+    </div>
+    <div class="ano-box">ANO<br>{{ declaracao.exercicio.ano }}</div>
+  </header>
+
+  <p>
+    Titular: <strong>{{ declaracao.servidor.nome_exibicao }}</strong>
+    · SIAPE {{ declaracao.servidor.siape }}
+    · Nascimento {{ declaracao.servidor.data_nascimento|date:"d/m/Y" }}
+  </p>
+
+  {% if not memoria %}
+  <p>Ainda não há memória de cálculo.</p>
+  {% else %}
+  <table class="tabela tabela--doc">
+    <thead>
+      <tr>
+        <th>Mês</th><th>Remuneração</th><th>Beneficiário</th><th>Idade</th>
+        <th>Per capita tabelado</th><th>Per capita recebido</th>
+        <th>Mensalidade</th><th>Benefício devido</th><th>Acerto</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for rotulo, linhas in grupos %}
+        {% for l in linhas %}
+        <tr>
+          {% if forloop.first %}
+          <td rowspan="{{ linhas|length }}">{{ rotulo }}</td>
+          <td rowspan="{{ linhas|length }}">R$ {{ l.remuneracao }}</td>
+          {% endif %}
+          <td>{{ l.beneficiario }}</td>
+          <td>{{ l.idade }}</td>
+          <td>R$ {{ l.tabelado }}</td>
+          <td>R$ {{ l.recebido }}</td>
+          <td>R$ {{ l.mensalidade }}</td>
+          <td>R$ {{ l.devido }}</td>
+          <td>R$ {{ l.acerto }}</td>
+        </tr>
+        {% endfor %}
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="total-erario">Valor a ressarcir ao erário: <strong>R$ {{ memoria.valor_a_ressarcir }}</strong></p>
+  {% if memoria.usou_tabelado_como_recebido %}
+  <p class="ajuda">Premissa: valores recebidos da folha ausentes; utilizou-se o per capita tabelado.</p>
+  {% endif %}
+  <p>Base legal: IN GABIN/MGI nº 496/2025, art. 9º, § 2º. {{ memoria.linhas.0.fundamento }}</p>
+  {% endif %}
+  <p class="no-print"><button onclick="window.print()">Imprimir / salvar PDF</button></p>
+</body>
+</html>

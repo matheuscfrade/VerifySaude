@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titulo %}Importar{% endblock %}
+{% block conteudo %}
+<h1>Importação da folha</h1>
+<p class="lead">Valores de remuneração e per capita recebido, mês a mês. Usuários entram pelo cadastro ou direto no banco.</p>
+
+<div class="grade-atalhos">
+  <article class="atalho">
+    <h2>Folha / per capita recebido</h2>
+    <p>Colunas: siape, competencia (AAAA-MM), remuneracao, per_capita_recebido, nome.</p>
+    <a href="{% url 'integracoes:modelo_folha' %}">Baixar modelo</a>
+  </article>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="cartao-form">
+  {% csrf_token %}
+  <label class="rotulo">Arquivo XLSX
+    <input type="file" name="arquivo" class="campo" accept=".xlsx" required>
+  </label>
+  <button class="botao-primario">Importar</button>
+</form>
+
+<h2 class="secao">Últimos lotes</h2>
+<table class="tabela">
+  <thead><tr><th>Quando</th><th>Tipo</th><th>Arquivo</th><th>Ok</th><th>Erros</th></tr></thead>
+  <tbody>
+    {% for lote in lotes %}
+    <tr>
+      <td>{{ lote.criado_em }}</td>
+      <td>{{ lote.get_tipo_display }}</td>
+      <td>{{ lote.arquivo_nome }}</td>
+      <td>{{ lote.linhas_ok }}</td>
+      <td>
+        {{ lote.linhas_erro }}
+        {% if lote.erros %}
+        <details><summary>ver</summary>
+          <ul>{% for e in lote.erros %}<li>Linha {{ e.linha }}: {{ e.erro }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5">Nenhum lote ainda.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

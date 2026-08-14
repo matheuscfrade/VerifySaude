@@ -1,0 +1,599 @@
+{% extends "base.html" %}
+{% block titulo %}Declaração {{ declaracao.exercicio.ano }}{% endblock %}
+{% block conteudo %}
+<p><a href="{% url 'declaracoes:minha' %}">← Minhas declarações</a></p>
+<script>
+try {
+  if (sessionStorage.getItem("verifysaude.declaracao.scroll") !== null && history.scrollRestoration) {
+    history.scrollRestoration = "manual";
+  }
+} catch (e) {}
+</script>
+<header class="pagina-cab">
+  <div>
+    <p class="eyebrow">Exercício {{ declaracao.exercicio.ano }}</p>
+    <h1>Declaração de quitação</h1>
+    <p class="lead">{{ user.nome_exibicao }} · SIAPE {{ user.siape }} · {{ user.campus }}</p>
+  </div>
+  <span class="badge badge--{{ declaracao.status }}">{{ declaracao.get_status_display }}</span>
+</header>
+
+{% if declaracao.status == "devolvida" %}
+<div class="aviso aviso--erro"><strong>Devolvida pela GP:</strong> {{ declaracao.observacao_devolucao }}</div>
+{% endif %}
+
+<ol class="trilha-etapas">
+  {% for item in trilha %}
+  <li class="trilha-etapas__item trilha-etapas__item--{{ item.estado }}">
+    {% if item.estado != "bloqueada" %}
+    <a href="#{{ item.ancora }}"><span class="passo">{{ item.num }}</span> {{ item.rotulo }}</a>
+    {% else %}
+    <span><span class="passo">{{ item.num }}</span> {{ item.rotulo }}</span>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
+
+<form method="post" id="form-declaracao" enctype="multipart/form-data">
+  {% csrf_token %}
+
+  <section class="cartao-passo" id="passo-plano">
+    <h2><span class="passo">1</span> Plano</h2>
+    <div class="grade-form">
+      <label class="rotulo">Operadora / plano {{ form.operadora_nome }}</label>
+      <label class="rotulo">CNPJ {{ form.operadora_cnpj }}</label>
+    </div>
+
+    <div class="bloco-anexo">
+      <label class="check">{{ form.possui_coparticipacao }} O plano tem coparticipação</label>
+      <p class="ajuda">Informe só a mensalidade. A coparticipação não entra no cálculo. Carta de quitação, demonstrativo, recibos e boletos pagos vão no passo 4 e são anexados na hora.</p>
+    </div>
+
+    <div class="bloco-anexo">
+      <label class="check">{{ form.mudanca_plano }} Houve mudança de plano no ano</label>
+      <div class="slot-anexo" id="slot-contrato" {% if not declaracao.mudanca_plano %}hidden{% endif %}>
+        <span class="slot-anexo__tipo">Obrigatório: contrato / termo de adesão do novo plano</span>
+        {% include "declaracoes/_lista_anexos.html" with tipo="contrato" %}
+        {% if declaracao.editavel %}
+        <input type="file" name="arquivo" class="campo" accept=".pdf,.jpg,.jpeg,.png" form="form-anexo-contrato" data-envia-ao-escolher>
+        <button type="submit" class="botao-secundario" form="form-anexo-contrato">Anexar agora</button>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="bloco-anexo">
+      <label class="check">{{ form.exclusao_dependente }} Houve exclusão do plano ou de dependente</label>
+      <div class="slot-anexo" id="slot-cancelamento" {% if not declaracao.exclusao_dependente %}hidden{% endif %}>
+        <span class="slot-anexo__tipo">Obrigatório: termo de cancelamento</span>
+        {% include "declaracoes/_lista_anexos.html" with tipo="cancelamento" %}
+        {% if declaracao.editavel %}
+        <input type="file" name="arquivo" class="campo" accept=".pdf,.jpg,.jpeg,.png" form="form-anexo-cancelamento" data-envia-ao-escolher>
+        <button type="submit" class="botao-secundario" form="form-anexo-cancelamento">Anexar agora</button>
+        {% endif %}
+      </div>
+    </div>
+    {% if declaracao.editavel and etapa_liberada == 1 %}
+    <div class="acoes acoes-etapa">
+      <button type="submit" name="acao" value="salvar" class="botao-secundario">Salvar rascunho</button>
+      <button type="submit" name="etapa_continuar" value="1" class="botao-primario">Continuar</button>
+    </div>
+    {% endif %}
+  </section>
+
+  {% if etapa_liberada < 2 %}
+  <section class="cartao-passo cartao-passo--bloqueado">
+    <h2><span class="passo">2</span> Titular e dependentes</h2>
+    <p class="ajuda">Conclua a etapa anterior para liberar este bloco.</p>
+  </section>
+  <input type="hidden" name="filho_21_24" value="{{ declaracao.filho_21_24 }}">
+  <input type="hidden" name="dependente_economico" value="{{ declaracao.dependente_economico }}">
+  <input type="hidden" name="estudante_mec" value="{{ declaracao.estudante_mec }}">
+  <input type="hidden" name="exerce_atividade" value="{{ declaracao.exerce_atividade }}">
+  {% else %}
+  <section class="cartao-passo" id="passo-dependentes">
+    <h2><span class="passo">2</span> Titular e dependentes</h2>
+    <div class="grade-form">
+      <label class="rotulo">Nome do titular
+        <input class="campo" name="titular_nome" value="{{ declaracao.titular.nome }}" {% if not declaracao.editavel %}readonly disabled{% endif %}>
+      </label>
+      <label class="rotulo">Nascimento
+        <input class="campo" name="titular_nascimento" value="{{ titular_nascimento }}" placeholder="dd/mm/aaaa" data-campo-data {% if not declaracao.editavel %}readonly disabled{% endif %}>
+      </label>
+    </div>
+
+    {% if declaracao.beneficiarios.count > 1 %}
+    <table class="tabela">
+      <thead><tr><th>Dependente</th><th>Parentesco</th><th>Nascimento</th><th></th></tr></thead>
+      <tbody>
+        {% for b in beneficiarios %}
+          {% if b.tipo == "dependente" %}
+          <tr>
+            <td>{{ b.nome }}</td>
+            <td>{{ b.get_parentesco_display }}</td>
+            <td>{{ b.nascimento|date:"d/m/Y" }}</td>
+            <td>
+              {% if declaracao.editavel %}
+              <button form="form-excluir-{{ b.pk }}" class="link-acao">Remover</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    {% if declaracao.editavel %}
+    <div class="linha-dependente">
+      {% if declaracao.beneficiarios.count <= 1 %}
+      <p class="ajuda">Nenhum dependente informado. Inclua quem recebe o benefício per capita.</p>
+      {% endif %}
+      <button type="button" class="botao-secundario" data-abre-popup="#popup-dependente">Incluir dependente</button>
+    </div>
+    {% endif %}
+
+    {% if mostra_21_24 %}
+    <div class="bloco-anexo">
+      <h3>Filho ou enteado de 21 a 24 anos</h3>
+      <p class="ajuda">Direito ao per capita só se for dependente econômico e estudante de curso regular reconhecido pelo MEC. Estágio não descaracteriza a dependência.</p>
+      <div class="grade-form">
+        <label class="rotulo">Dependente econômico {{ form.dependente_economico }}</label>
+        <label class="rotulo">Estudante em curso reconhecido pelo MEC {{ form.estudante_mec }}</label>
+        <label class="rotulo">Exerce atividade remunerada {{ form.exerce_atividade }}</label>
+      </div>
+      <div class="slot-anexo" id="slot-matricula" {% if declaracao.estudante_mec != "sim" %}hidden{% endif %}>
+        <span class="slot-anexo__tipo">Obrigatório: comprovante de matrícula</span>
+        {% include "declaracoes/_lista_anexos.html" with tipo="matricula" %}
+        {% if declaracao.editavel %}
+        <input type="file" name="arquivo" class="campo" accept=".pdf,.jpg,.jpeg,.png" form="form-anexo-matricula" data-envia-ao-escolher>
+        <button type="submit" class="botao-secundario" form="form-anexo-matricula">Anexar agora</button>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+      <input type="hidden" name="filho_21_24" value="nao_aplica">
+      <input type="hidden" name="dependente_economico" value="nao_aplica">
+      <input type="hidden" name="estudante_mec" value="nao_aplica">
+      <input type="hidden" name="exerce_atividade" value="nao_aplica">
+    {% endif %}
+    {% if declaracao.editavel and etapa_liberada == 2 %}
+    <div class="acoes acoes-etapa">
+      <button type="submit" name="acao" value="salvar" class="botao-secundario">Salvar rascunho</button>
+      <button type="submit" name="etapa_continuar" value="2" class="botao-primario">Continuar</button>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if etapa_liberada < 3 %}
+  <section class="cartao-passo cartao-passo--bloqueado">
+    <h2><span class="passo">3</span> Mensalidades</h2>
+    <p class="ajuda">Conclua a etapa anterior para liberar este bloco.</p>
+  </section>
+  {% else %}
+  <section class="cartao-passo" id="passo-mensalidades">
+    <h2><span class="passo">3</span> Mensalidades</h2>
+    <p class="ajuda">Somente a mensalidade quitada, sem coparticipação, juros, multa ou taxa. Valores em reais (ex.: 560,41).</p>
+    <div class="grade-scroll">
+      <table class="tabela tabela--grade">
+        <thead>
+          <tr>
+            <th>Pessoa</th>
+            {% for num, rotulo in meses %}<th>{{ rotulo }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in beneficiarios %}
+          <tr>
+            <td>
+              {{ b.nome }}<br><span class="texto-suave">{{ b.get_tipo_display }}</span>
+              {% if declaracao.editavel %}
+              <button type="button" class="link-acao link-acao--ok" data-copiar-janeiro="{{ b.pk }}">Copiar janeiro</button>
+              {% endif %}
+            </td>
+            {% for m in b.mensalidades.all %}
+            <td>
+              <input class="campo campo--valor" name="m-{{ b.pk }}-{{ m.mes }}"
+                     value="{{ m.valor|floatformat:2 }}" inputmode="decimal"
+                     {% if not declaracao.editavel %}readonly disabled{% endif %}>
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if declaracao.editavel and etapa_liberada == 3 %}
+    <div class="acoes acoes-etapa">
+      <button type="submit" name="acao" value="salvar" class="botao-secundario">Salvar rascunho</button>
+      <button type="submit" name="etapa_continuar" value="3" class="botao-primario">Continuar</button>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if etapa_liberada < 4 %}
+  <section class="cartao-passo cartao-passo--bloqueado">
+    <h2><span class="passo">4</span> Comprovantes por mês</h2>
+    <p class="ajuda">Conclua a etapa anterior para liberar este bloco.</p>
+  </section>
+  {% else %}
+  <section class="cartao-passo" id="passo-comprovantes">
+    <h2><span class="passo">4</span> Comprovantes por mês</h2>
+    <p class="ajuda">Carta de quitação, demonstrativo, recibos e boletos pagos entram aqui. O boleto em aberto não comprova pagamento. Clique em <strong>Anexar agora</strong> — o arquivo é gravado na hora, sem precisar submeter à Gestão de Pessoas. É obrigatório marcar os meses em que <em>este</em> arquivo comprova o pagamento. Use <strong>Todos</strong> para o ano inteiro.</p>
+
+    {% if declaracao.editavel %}
+    <div class="slot-anexo">
+      <span class="slot-anexo__tipo">Anexar comprovante</span>
+      <label class="rotulo">O que é este arquivo?
+        <input class="campo" name="descricao" form="form-comprovantes" placeholder="Ex.: Carta de quitação 2025, recibo de janeiro, demonstrativo Unimed…">
+      </label>
+      <label class="rotulo">Arquivos (vários de uma vez)
+        <input type="file" name="arquivo" class="campo" form="form-comprovantes" accept=".pdf,.jpg,.jpeg,.png" multiple>
+      </label>
+      <p class="ajuda"><strong>Este arquivo comprova o pagamento de quais meses?</strong></p>
+      <div class="meses-chips" id="meses-comprovante">
+        <label class="chip-mes chip-mes--todos"><input type="checkbox" id="meses-todos"> Todos</label>
+        {% for num, rotulo in meses %}
+        <label class="chip-mes"><input type="checkbox" name="meses" value="{{ num }}" form="form-comprovantes"> {{ rotulo }}</label>
+        {% endfor %}
+      </div>
+      <p class="ajuda previa-meses" id="previa-meses">Marque ao menos um mês. Para o ano todo, use <strong>Todos</strong>.</p>
+      <button type="submit" class="botao-primario" form="form-comprovantes">Anexar agora</button>
+    </div>
+    {% endif %}
+
+    <h3>Arquivos já anexados</h3>
+    {% if comprovantes_anexados %}
+    <ul class="grade-anexos">
+      {% for anexo in comprovantes_anexados %}
+      <li class="cartao-anexo">
+        <span class="cartao-anexo__ext" aria-hidden="true">{{ anexo.extensao }}</span>
+        <div class="cartao-anexo__corpo">
+          <p class="cartao-anexo__titulo">{{ anexo.rotulo }}</p>
+          <a class="cartao-anexo__arquivo" href="{{ anexo.arquivo.url }}" target="_blank" rel="noopener">{{ anexo.nome_original }}</a>
+          <p class="cartao-anexo__rotulo">Vale para</p>
+          <div class="cartao-anexo__meses">
+            {% for mes in anexo.meses_rotulos %}
+            <span class="chip-mes-mini">{{ mes }}</span>
+            {% empty %}
+            <span class="texto-suave">Nenhum mês</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% if declaracao.editavel %}
+        <button form="form-anexo-{{ anexo.pk }}" class="cartao-anexo__remover">Remover</button>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="ajuda">Nenhum comprovante anexado ainda.</p>
+    {% endif %}
+
+    <h3>O que cada mês tem</h3>
+    <div class="grade-comprovantes">
+      {% for item in cobertura_meses %}
+      <div class="mes-comprovante {% if item.coberto %}mes-comprovante--ok{% elif item.com_valor %}mes-comprovante--falta{% endif %}">
+        <div class="mes-comprovante__cab">
+          <strong>{{ item.rotulo }}</strong>
+          {% if item.com_valor %}<span class="texto-suave">com mensalidade</span>
+          {% else %}<span class="texto-suave">sem mensalidade</span>{% endif %}
+        </div>
+        <ul>
+          {% for anexo in item.anexos %}
+          <li title="{{ anexo.rotulo }}">{{ anexo.rotulo }}</li>
+          {% empty %}
+          <li class="texto-suave">{% if item.com_valor %}falta comprovante{% else %}—{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+    {% if declaracao.editavel and etapa_liberada == 4 %}
+    <div class="acoes acoes-etapa">
+      <button type="submit" name="acao" value="salvar" class="botao-secundario">Salvar rascunho</button>
+      <button type="submit" name="etapa_continuar" value="4" class="botao-primario">Continuar</button>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if etapa_liberada < 5 %}
+  <section class="cartao-passo cartao-passo--bloqueado">
+    <h2><span class="passo">5</span> Enviar</h2>
+    <p class="ajuda">Conclua a etapa anterior para enviar à Gestão de Pessoas.</p>
+  </section>
+  {% else %}
+  <section class="cartao-passo cartao-passo--acoes" id="passo-enviar">
+    <h2><span class="passo">5</span> Enviar</h2>
+    {% if pendencias_docs %}
+    <ul class="aviso aviso--erro">
+      {% for p in pendencias_docs %}<li>{{ p }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if declaracao.editavel %}
+    <p class="ajuda">Revise os blocos acima. Ao submeter, a declaração vai para a Gestão de Pessoas e você não poderá editá-la até uma eventual devolução.</p>
+    <div class="acoes">
+      <button type="submit" name="acao" value="salvar" class="botao-secundario">Salvar rascunho</button>
+      <button type="submit" name="acao" value="submeter" class="botao-primario">Submeter à Gestão de Pessoas</button>
+    </div>
+    {% else %}
+    <div class="aviso aviso--ok">
+      {% if declaracao.status == "submetida" %}
+      <p><strong>Declaração enviada.</strong> A Gestão de Pessoas ainda não iniciou a conferência.</p>
+      {% elif declaracao.status == "em_conferencia" %}
+      <p><strong>Declaração em conferência.</strong> A Gestão de Pessoas está conferindo os valores e os comprovantes.</p>
+      {% elif declaracao.status == "conferida" %}
+      <p><strong>Conferência concluída.</strong> Aguardando o cálculo dos acertos.</p>
+      {% elif declaracao.status == "calculada" %}
+      <p><strong>Cálculo realizado.</strong> Aguardando a emissão do parecer.</p>
+      {% elif declaracao.status == "parecer_emitido" or declaracao.status == "concluida" %}
+      <p><strong>Processo concluído.</strong> O parecer foi emitido. Não há reposição ao erário.</p>
+      {% elif declaracao.status == "ressarcimento_pendente" %}
+      <p><strong>Há reposição ao erário.</strong> O parecer indica valor a devolver. Acompanhe as orientações da Gestão de Pessoas.</p>
+      {% else %}
+      <p><strong>Situação:</strong> {{ declaracao.get_status_display }}.</p>
+      {% endif %}
+      {% if declaracao.submetida_em %}
+      <p class="ajuda">Enviada em {{ declaracao.submetida_em|date:"d/m/Y H:i" }}.</p>
+      {% endif %}
+      <p>Você não precisa fazer mais nada neste formulário, a não ser que a declaração seja devolvida para correção.</p>
+    </div>
+    {% if memoria and declaracao.avaliacao_vigente %}
+    <div class="resultado-avaliacao {% if memoria.aprovado %}aviso--ok{% else %}aviso--erro{% endif %} aviso">
+      <h3>Resultado da avaliação</h3>
+      {% if memoria.aprovado %}
+      <p><strong>Aprovado.</strong> O valor pago no plano é maior ou igual ao custeio parcial da União. Não há reposição ao erário.</p>
+      {% else %}
+      <p><strong>Reposição ao erário.</strong> Houve recebimento a maior do auxílio, no valor de
+        <strong>R$ {{ memoria.valor_a_ressarcir }}</strong>
+        (negativo = valor a devolver). A reposição é operacionalizada fora deste sistema (GRU/consignação).</p>
+      {% endif %}
+      <dl class="ficha">
+        <div><dt>Valor a ressarcir</dt><dd>R$ {{ memoria.valor_a_ressarcir }}</dd></div>
+        <div><dt>Tipo do parecer</dt><dd>{{ memoria.get_tipo_parecer_display|default:memoria.tipo_parecer }}</dd></div>
+        {% if declaracao.parecer_em %}
+        <div><dt>Parecer emitido em</dt><dd>{{ declaracao.parecer_em|date:"d/m/Y H:i" }}</dd></div>
+        {% endif %}
+      </dl>
+      {% if declaracao.observacao_parecer %}
+      <p><strong>Observações da GP:</strong> {{ declaracao.observacao_parecer }}</p>
+      {% endif %}
+      <p>
+        <a href="{% url 'relatorios:parecer' declaracao.pk %}" target="_blank">Abrir parecer</a>
+        ·
+        <a href="{% url 'relatorios:memoria' declaracao.pk %}" target="_blank">Abrir memória de cálculo</a>
+      </p>
+    </div>
+    {% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+</form>
+
+{% if declaracao.editavel %}
+<dialog class="popup" id="popup-dependente">
+  <form method="post" action="{% url 'declaracoes:dependente_novo' declaracao.pk %}" class="popup__form" data-mantem-posicao>
+    {% csrf_token %}
+    <header class="popup__cab">
+      <h3>Incluir dependente</h3>
+      <button type="button" class="popup__fechar" data-fecha-popup aria-label="Fechar">×</button>
+    </header>
+    <div class="popup__corpo">
+      <p class="ajuda">Informe o dependente que recebe o benefício per capita no exercício.</p>
+      <label class="rotulo">Nome completo
+        <input class="campo" name="nome" placeholder="Nome completo" required autocomplete="name">
+      </label>
+      <label class="rotulo">Parentesco
+        <select class="campo" name="parentesco">
+          {% for val, rot in dependente_form.fields.parentesco.choices %}
+          <option value="{{ val }}">{{ rot }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="rotulo">Nascimento
+        <input class="campo" name="nascimento" placeholder="dd/mm/aaaa" required data-campo-data>
+      </label>
+    </div>
+    <footer class="popup__acoes">
+      <button type="button" class="botao-secundario" data-fecha-popup>Cancelar</button>
+      <button type="submit" class="botao-primario">Incluir</button>
+    </footer>
+  </form>
+</dialog>
+{% endif %}
+{% if declaracao.editavel %}
+{% if etapa_liberada >= 4 %}
+<form id="form-comprovantes" method="post" action="{% url 'declaracoes:anexo_novo' declaracao.pk %}" enctype="multipart/form-data" data-mantem-posicao>
+  {% csrf_token %}
+  <input type="hidden" name="tipo" value="comprovante">
+  <input type="hidden" name="ancora" value="passo-comprovantes">
+</form>
+{% endif %}
+<form id="form-anexo-contrato" method="post" action="{% url 'declaracoes:anexo_novo' declaracao.pk %}" enctype="multipart/form-data" data-mantem-posicao>
+  {% csrf_token %}
+  <input type="hidden" name="tipo" value="contrato">
+  <input type="hidden" name="ancora" value="passo-plano">
+</form>
+<form id="form-anexo-cancelamento" method="post" action="{% url 'declaracoes:anexo_novo' declaracao.pk %}" enctype="multipart/form-data" data-mantem-posicao>
+  {% csrf_token %}
+  <input type="hidden" name="tipo" value="cancelamento">
+  <input type="hidden" name="ancora" value="passo-plano">
+</form>
+{% if etapa_liberada >= 2 %}
+<form id="form-anexo-matricula" method="post" action="{% url 'declaracoes:anexo_novo' declaracao.pk %}" enctype="multipart/form-data" data-mantem-posicao>
+  {% csrf_token %}
+  <input type="hidden" name="tipo" value="matricula">
+  <input type="hidden" name="ancora" value="passo-dependentes">
+</form>
+{% endif %}
+{% endif %}
+{% for b in beneficiarios %}
+  {% if b.tipo == "dependente" %}
+  <form id="form-excluir-{{ b.pk }}" method="post" action="{% url 'declaracoes:dependente_excluir' declaracao.pk b.pk %}" data-mantem-posicao>{% csrf_token %}</form>
+  {% endif %}
+{% endfor %}
+{% for anexo in declaracao.anexos.all %}
+<form id="form-anexo-{{ anexo.pk }}" method="post" action="{% url 'declaracoes:anexo_excluir' declaracao.pk anexo.pk %}" data-mantem-posicao>
+  {% csrf_token %}
+  <input type="hidden" name="ancora" value="{% if anexo.tipo == 'matricula' %}passo-dependentes{% elif anexo.tipo == 'contrato' or anexo.tipo == 'cancelamento' %}passo-plano{% else %}passo-comprovantes{% endif %}">
+</form>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var chaveScroll = "verifysaude.declaracao.scroll";
+
+  function lembrarPosicao() {
+    try { sessionStorage.setItem(chaveScroll, String(window.scrollY)); } catch (e) {}
+  }
+
+  function restaurarPosicao() {
+    var gravado;
+    try { gravado = sessionStorage.getItem(chaveScroll); } catch (e) { return; }
+    if (gravado === null) return;
+    try { sessionStorage.removeItem(chaveScroll); } catch (e) {}
+    if (window.history && "scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+    var y = parseInt(gravado, 10);
+    if (isNaN(y)) return;
+    var aplicar = function () { window.scrollTo(0, y); };
+    aplicar();
+    window.addEventListener("load", aplicar);
+  }
+
+  restaurarPosicao();
+  document.querySelectorAll("form[data-mantem-posicao]").forEach(function (formulario) {
+    formulario.addEventListener("submit", lembrarPosicao);
+  });
+
+  function abrir(seletor) {
+    var dialogo = document.querySelector(seletor);
+    if (!dialogo || !dialogo.showModal) return;
+    dialogo.showModal();
+    var campo = dialogo.querySelector("input, select");
+    if (campo) campo.focus();
+  }
+  function fechar(el) {
+    var dialogo = el.closest("dialog");
+    if (dialogo && dialogo.close) dialogo.close();
+  }
+  document.querySelectorAll("[data-abre-popup]").forEach(function (botao) {
+    botao.addEventListener("click", function () {
+      abrir(botao.getAttribute("data-abre-popup"));
+    });
+  });
+  document.querySelectorAll("[data-fecha-popup]").forEach(function (botao) {
+    botao.addEventListener("click", function () { fechar(botao); });
+  });
+  document.querySelectorAll("dialog.popup").forEach(function (dialogo) {
+    dialogo.addEventListener("click", function (ev) {
+      if (ev.target === dialogo) dialogo.close();
+    });
+  });
+
+  function formularioDe(el) {
+    if (el.form) return el.form;
+    var id = el.getAttribute("form");
+    return id ? document.getElementById(id) : null;
+  }
+
+  document.querySelectorAll("[data-copiar-janeiro]").forEach(function (botao) {
+    botao.addEventListener("click", function () {
+      var id = botao.getAttribute("data-copiar-janeiro");
+      var janeiro = document.querySelector('[name="m-' + id + '-1"]');
+      if (!janeiro) return;
+      for (var mes = 2; mes <= 12; mes++) {
+        var campo = document.querySelector('[name="m-' + id + '-' + mes + '"]');
+        if (campo) campo.value = janeiro.value;
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-envia-ao-escolher]").forEach(function (input) {
+    input.addEventListener("change", function () {
+      if (!input.files || !input.files.length) return;
+      lembrarPosicao();
+      var form = formularioDe(input);
+      if (form) form.requestSubmit();
+    });
+  });
+
+  function ligaSlot(caixa, slot) {
+    if (!caixa || !slot) return;
+    function sync() { slot.hidden = !caixa.checked; }
+    caixa.addEventListener("change", sync);
+    sync();
+  }
+  ligaSlot(document.getElementById("id_mudanca_plano"), document.getElementById("slot-contrato"));
+  ligaSlot(document.getElementById("id_exclusao_dependente"), document.getElementById("slot-cancelamento"));
+  var estudante = document.getElementById("id_estudante_mec");
+  var slotMatricula = document.getElementById("slot-matricula");
+  if (estudante && slotMatricula) {
+    function syncMatricula() { slotMatricula.hidden = estudante.value !== "sim"; }
+    estudante.addEventListener("change", syncMatricula);
+    syncMatricula();
+  }
+
+  var caixaTodos = document.getElementById("meses-todos");
+  var caixasMes = document.querySelectorAll('#meses-comprovante input[name="meses"]');
+
+  function atualizarPreviaMeses() {
+    var previa = document.getElementById("previa-meses");
+    if (!previa) return;
+    var marcados = Array.prototype.map.call(
+      document.querySelectorAll('#meses-comprovante input[name="meses"]:checked'),
+      function (caixa) {
+        return caixa.parentNode.textContent.trim();
+      }
+    );
+    previa.classList.toggle("previa-meses--alerta", marcados.length === 0);
+    if (!marcados.length) {
+      previa.innerHTML = "Marque ao menos um mês. Para o ano todo, use <strong>Todos</strong>.";
+    } else if (marcados.length === caixasMes.length) {
+      previa.innerHTML = "Este arquivo vai comprovar: <strong>todos os meses</strong>.";
+    } else {
+      previa.innerHTML = "Este arquivo vai comprovar: <strong>" + marcados.join(", ") + "</strong>.";
+    }
+  }
+
+  function sincronizarTodos() {
+    if (!caixaTodos) return;
+    var lista = Array.prototype.slice.call(caixasMes);
+    var qtd = lista.filter(function (caixa) { return caixa.checked; }).length;
+    caixaTodos.checked = lista.length > 0 && qtd === lista.length;
+    caixaTodos.indeterminate = qtd > 0 && qtd < lista.length;
+  }
+
+  if (caixaTodos) {
+    caixaTodos.addEventListener("change", function () {
+      Array.prototype.forEach.call(caixasMes, function (caixa) {
+        caixa.checked = caixaTodos.checked;
+      });
+      atualizarPreviaMeses();
+    });
+  }
+  Array.prototype.forEach.call(caixasMes, function (caixa) {
+    caixa.addEventListener("change", function () {
+      sincronizarTodos();
+      atualizarPreviaMeses();
+    });
+  });
+  var formComprovantes = document.getElementById("form-comprovantes");
+  if (formComprovantes) {
+    formComprovantes.addEventListener("submit", function (ev) {
+      if (!document.querySelector('#meses-comprovante input[name="meses"]:checked')) {
+        ev.preventDefault();
+        atualizarPreviaMeses();
+      }
+    });
+  }
+  sincronizarTodos();
+  atualizarPreviaMeses();
+})();
+</script>
+{% endblock %}

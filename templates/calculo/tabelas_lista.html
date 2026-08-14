@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titulo %}Tabelas per capita{% endblock %}
+{% block conteudo %}
+<h1>Tabelas per capita</h1>
+<p class="lead">
+  Valores oficiais por faixa de idade e remuneração, com vigência.
+  O cálculo usa a tabela vigente em cada mês.
+</p>
+<div class="acoes">
+  <a class="botao-primario" href="{% url 'nucleo:tabela_nova' %}">Nova tabela</a>
+  <form method="post" action="{% url 'nucleo:tabelas_oficiais' %}">
+    {% csrf_token %}
+    <button class="botao-secundario">Carregar tabelas oficiais</button>
+  </form>
+</div>
+<table class="tabela">
+  <thead>
+    <tr><th>Fundamento legal</th><th>Vigência</th><th>Faixas</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for t in tabelas %}
+    <tr>
+      <td>{{ t.fundamento_legal }}</td>
+      <td>
+        {{ t.vigencia_inicio|date:"d/m/Y" }}
+        — {% if t.vigencia_fim %}{{ t.vigencia_fim|date:"d/m/Y" }}{% else %}atual{% endif %}
+      </td>
+      <td>{{ t.faixas.count }}</td>
+      <td><a href="{% url 'nucleo:tabela_editar' t.pk %}">Abrir</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4">Nenhuma tabela. Use “Carregar tabelas oficiais” ou cadastre uma nova.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

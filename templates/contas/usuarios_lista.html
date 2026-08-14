@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}Usuários{% endblock %}
+{% block conteudo %}
+<h1>Usuários</h1>
+<p class="lead">Cadastro de quem acessa o sistema.</p>
+<form method="get" class="linha-form">
+  {% if pode_escolher_campus %}
+  <select name="campus" class="campo" onchange="this.form.submit()">
+    <option value="todos" {% if not campus_atual %}selected{% endif %}>Todos os campi</option>
+    {% for c in campi %}
+    <option value="{{ c.pk }}" {% if campus_atual and campus_atual.pk == c.pk %}selected{% endif %}>{{ c }}</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  <input class="campo" name="q" value="{{ busca }}" placeholder="SIAPE ou nome">
+  <button class="botao-secundario">Buscar</button>
+  <a class="botao-primario" href="{% url 'nucleo:usuario_novo' %}">Novo usuário</a>
+</form>
+<table class="tabela">
+  <thead>
+    <tr><th>SIAPE</th><th>Nome</th><th>Campus</th><th>Tipos</th><th>Ativo</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for u in pagina %}
+    <tr>
+      <td>{{ u.siape }}</td>
+      <td>{{ u.nome_exibicao }}</td>
+      <td>{{ u.campus.sigla|default:"—" }}</td>
+      <td>{% for t in u.tipos.all %}{{ t.nome }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+      <td>{{ u.is_active|yesno:"Sim,Não" }}</td>
+      <td><a href="{% url 'nucleo:usuario_editar' u.pk %}">Editar</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">Nenhum usuário encontrado.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<div class="paginacao">
+  {% if pagina.has_previous %}<a href="?page={{ pagina.previous_page_number }}&q={{ busca }}">Anterior</a>{% endif %}
+  Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}
+  {% if pagina.has_next %}<a href="?page={{ pagina.next_page_number }}&q={{ busca }}">Próxima</a>{% endif %}
+</div>
+{% endblock %}

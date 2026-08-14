@@ -1,0 +1,16 @@
+<ul class="grade-anexos grade-anexos--compacta">
+  {% for anexo in declaracao.anexos.all %}
+    {% if anexo.tipo == tipo %}
+    <li class="cartao-anexo cartao-anexo--compacto">
+      <span class="cartao-anexo__ext" aria-hidden="true">{{ anexo.extensao }}</span>
+      <div class="cartao-anexo__corpo">
+        <a class="cartao-anexo__arquivo" href="{{ anexo.arquivo.url }}" target="_blank" rel="noopener">{{ anexo.nome_original }}</a>
+        {% if anexo.descricao %}<p class="cartao-anexo__titulo">{{ anexo.descricao }}</p>{% endif %}
+      </div>
+      {% if declaracao.editavel %}
+      <button form="form-anexo-{{ anexo.pk }}" class="cartao-anexo__remover">Remover</button>
+      {% endif %}
+    </li>
+    {% endif %}
+  {% endfor %}
+</ul>

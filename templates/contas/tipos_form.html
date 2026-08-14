@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Tipo de usuário{% endblock %}
+{% block conteudo %}
+<p><a href="{% url 'nucleo:tipos' %}">← Tipos de usuário</a></p>
+<h1>{% if tipo %}Editar {{ tipo.nome }}{% else %}Novo tipo de usuário{% endif %}</h1>
+<form method="post" class="cartao-form">
+  {% csrf_token %}
+  <label class="rotulo">Código {{ form.codigo }}</label>
+  <label class="rotulo">Nome {{ form.nome }}</label>
+  <label class="rotulo">Descrição {{ form.descricao }}</label>
+  <label class="check">{{ form.declara_quitacao }} Preenche declaração de quitação</label>
+  <label class="check">{{ form.confere_campus }} Confere declarações do próprio campus</label>
+  <label class="check">{{ form.confere_todos_campi }} Confere todos os campi</label>
+  <label class="check">{{ form.gerencia_cadastros }} Gerencia cadastros (campus, tipos, usuários)</label>
+  <label class="check">{{ form.gerencia_usuarios }} Gerencia usuários</label>
+  <label class="check">{{ form.ativo }} Ativo</label>
+  <div class="acoes"><button class="botao-primario">Salvar</button></div>
+</form>
+{% endblock %}

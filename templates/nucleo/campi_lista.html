@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Campi{% endblock %}
+{% block conteudo %}
+<h1>Campi</h1>
+<p class="lead">Unidades do IFMG. A lotação do servidor e a fila da GP usam o campus.</p>
+<div class="acoes">
+  <a class="botao-primario" href="{% url 'nucleo:campus_novo' %}">Novo campus</a>
+</div>
+<table class="tabela">
+  <thead><tr><th>Sigla</th><th>Nome</th><th>Ativo</th><th></th></tr></thead>
+  <tbody>
+    {% for c in campi %}
+    <tr>
+      <td>{{ c.sigla }}</td>
+      <td>{{ c.nome }}</td>
+      <td>{{ c.ativo|yesno:"Sim,Não" }}</td>
+      <td><a href="{% url 'nucleo:campus_editar' c.pk %}">Editar</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4">Nenhum campus cadastrado.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

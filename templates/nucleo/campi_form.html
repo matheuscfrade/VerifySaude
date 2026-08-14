@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Campus{% endblock %}
+{% block conteudo %}
+<p><a href="{% url 'nucleo:campi' %}">← Campi</a></p>
+<h1>{% if campus %}Editar {{ campus.sigla }}{% else %}Novo campus{% endif %}</h1>
+<form method="post" class="cartao-form">
+  {% csrf_token %}
+  <label class="rotulo">Sigla {{ form.sigla }}</label>
+  <label class="rotulo">Nome {{ form.nome }}</label>
+  <label class="check">{{ form.ativo }} Ativo</label>
+  <div class="acoes"><button class="botao-primario">Salvar</button></div>
+</form>
+{% endblock %}

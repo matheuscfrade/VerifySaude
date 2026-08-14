@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Setor{% endblock %}
+{% block conteudo %}
+<p><a href="{% url 'nucleo:setores' %}">← Setores</a></p>
+<h1>{% if setor %}Editar {{ setor.sigla }}{% else %}Novo setor{% endif %}</h1>
+<form method="post" class="cartao-form">
+  {% csrf_token %}
+  <label class="rotulo">Campus {{ form.campus }}</label>
+  <label class="rotulo">Sigla {{ form.sigla }}</label>
+  <label class="rotulo">Nome {{ form.nome }}</label>
+  <label class="check">{{ form.gestao_pessoas }} É a unidade de Gestão de Pessoas deste campus</label>
+  <label class="check">{{ form.ativo }} Ativo</label>
+  <div class="acoes"><button class="botao-primario">Salvar</button></div>
+</form>
+{% endblock %}

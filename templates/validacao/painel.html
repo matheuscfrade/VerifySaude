@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block titulo %}Acompanhamento{% endblock %}
+{% block conteudo %}
+<header class="pagina-cab">
+  <div>
+    <p class="eyebrow">{% if exercicio %}Exercício {{ exercicio.ano }}{% else %}VerifySaúde{% endif %}</p>
+    <h1>Acompanhamento</h1>
+    <p class="lead">Quem ainda não enviou, quem já iniciou e o resultado de cada declaração, no recorte do seu acesso.</p>
+  </div>
+</header>
+
+{% if not exercicio %}
+<p class="ajuda">Nenhum exercício está aberto. Os números abaixo consideram que ninguém iniciou.</p>
+{% endif %}
+
+<form method="get" class="linha-form painel-filtros">
+  {% if pode_escolher_campus %}
+  <label class="rotulo">Campus
+    <select name="campus" class="campo" onchange="this.form.submit()">
+      <option value="todos" {% if not campus_atual %}selected{% endif %}>Todos os campi</option>
+      {% for c in campi %}
+      <option value="{{ c.pk }}" {% if campus_atual and campus_atual.pk == c.pk %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <label class="rotulo">Situação
+    <select name="status" class="campo">
+      <option value="">Todas</option>
+      {% for codigo, rotulo in situacoes %}
+      <option value="{{ codigo }}" {% if status_filtro == codigo %}selected{% endif %}>{{ rotulo }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="rotulo">Avaliação
+    <select name="avaliacao" class="campo">
+      <option value="">Todas</option>
+      <option value="aprovada" {% if avaliacao_filtro == "aprovada" %}selected{% endif %}>Aprovada</option>
+      <option value="reposicao" {% if avaliacao_filtro == "reposicao" %}selected{% endif %}>Reposição ao erário</option>
+      <option value="sem" {% if avaliacao_filtro == "sem" %}selected{% endif %}>Sem avaliação vigente</option>
+    </select>
+  </label>
+  <label class="rotulo">Busca
+    <input class="campo" name="q" value="{{ busca }}" placeholder="SIAPE ou nome">
+  </label>
+  <button class="botao-secundario">Filtrar</button>
+</form>
+
+<div class="painel-cards">
+  <a class="painel-card{% if not status_filtro and not avaliacao_filtro %} painel-card--ativo{% endif %}" href="?campus={{ campus_atual.pk|default:'todos' }}&q={{ busca }}">
+    <strong>{{ resumo.total }}</strong>
+    <span>Servidores</span>
+  </a>
+  <a class="painel-card{% if status_filtro == 'nao_iniciada' %} painel-card--ativo{% endif %}" href="?campus={{ campus_atual.pk|default:'todos' }}&status=nao_iniciada&q={{ busca }}">
+    <strong>{{ resumo.nao_iniciada }}</strong>
+    <span>Não iniciaram</span>
+  </a>
+  <a class="painel-card{% if status_filtro == 'rascunho' %} painel-card--ativo{% endif %}" href="?campus={{ campus_atual.pk|default:'todos' }}&status=rascunho&q={{ busca }}">
+    <strong>{{ resumo.rascunho }}</strong>
+    <span>Rascunho</span>
+  </a>
+  <a class="painel-card" href="?campus={{ campus_atual.pk|default:'todos' }}&q={{ busca }}">
+    <strong>{{ resumo.enviadas }}</strong>
+    <span>Já enviaram</span>
+  </a>
+  <a class="painel-card{% if status_filtro == 'devolvida' %} painel-card--ativo{% endif %}" href="?campus={{ campus_atual.pk|default:'todos' }}&status=devolvida&q={{ busca }}">
+    <strong>{{ resumo.devolvida }}</strong>
+    <span>Devolvidas</span>
+  </a>
+  <a class="painel-card{% if avaliacao_filtro == 'aprovada' %} painel-card--ativo{% endif %}" href="?campus={{ campus_atual.pk|default:'todos' }}&avaliacao=aprovada&q={{ busca }}">
+    <strong>{{ resumo.concluida }}</strong>
+    <span>Aprovadas</span>
+  </a>
+  <a class="painel-card{% if avaliacao_filtro == 'reposicao' %} painel-card--ativo{% endif %}" href="?campus={{ campus_atual.pk|default:'todos' }}&avaliacao=reposicao&q={{ busca }}">
+    <strong>{{ resumo.ressarcimento_pendente }}</strong>
+    <span>Reposição</span>
+  </a>
+</div>
+
+<section class="painel-graficos">
+  <article class="cartao-passo">
+    <h2>Situação no recorte</h2>
+    <ul class="grafico-barras">
+      {% for barra in resumo.barras %}
+      <li>
+        <span class="grafico-barras__rotulo">{{ barra.rotulo }}</span>
+        <span class="grafico-barras__trilho">
+          <span class="grafico-barras__preenchimento badge--{{ barra.codigo }}" style="width: {% if barra.pct %}{{ barra.pct }}{% else %}0{% endif %}%"></span>
+        </span>
+        <span class="grafico-barras__valor">{{ barra.n }} <span class="texto-suave">({{ barra.pct }}%)</span></span>
+      </li>
+      {% endfor %}
+    </ul>
+  </article>
+  {% if por_campus %}
+  <article class="cartao-passo">
+    <h2>Por campus</h2>
+    <ul class="grafico-campus">
+      {% for c in por_campus %}
+      <li>
+        <div class="grafico-campus__cab">
+          <strong>{{ c.sigla }}</strong>
+          <span class="texto-suave">{{ c.total }} servidor(es)</span>
+        </div>
+        <div class="grafico-campus__trilho" title="Não iniciada {{ c.nao_iniciada }} · Rascunho {{ c.rascunho }} · Enviadas {{ c.enviadas }}">
+          <span class="badge--nao_iniciada" style="width: {{ c.pct_nao_iniciada }}%"></span>
+          <span class="badge--rascunho" style="width: {{ c.pct_rascunho }}%"></span>
+          <span class="badge--submetida" style="width: {{ c.pct_enviadas }}%"></span>
+        </div>
+        <p class="ajuda">Não iniciaram {{ c.nao_iniciada }} · rascunho {{ c.rascunho }} · enviaram {{ c.enviadas }} · aprovadas {{ c.concluida }} · reposição {{ c.reposicao }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="ajuda">Cinza: não iniciou · verde-claro: rascunho · azul: já enviou à GP.</p>
+  </article>
+  {% endif %}
+</section>
+
+<p class="ajuda">{{ total_filtrado }} registro(s) na tabela, conforme os filtros.</p>
+<table class="tabela">
+  <thead>
+    <tr>
+      <th>SIAPE</th>
+      <th>Servidor</th>
+      <th>Campus</th>
+      <th>Situação</th>
+      <th>Avaliação</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for u in pagina %}
+    <tr>
+      <td>{{ u.siape }}</td>
+      <td>{{ u.nome_exibicao }}</td>
+      <td>{{ u.campus.sigla|default:"—" }}</td>
+      <td><span class="badge badge--{{ u.situacao }}">{{ u.rotulo_situacao }}</span></td>
+      <td>{{ u.rotulo_avaliacao }}</td>
+      <td>
+        {% if u.dec_id and u.situacao != "rascunho" and u.situacao != "nao_iniciada" %}
+        <a href="{% url 'validacao:detalhe' u.dec_id %}">Abrir</a>
+        {% else %}
+        —
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">Nenhum servidor neste filtro.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<div class="paginacao">
+  {% if pagina.has_previous %}<a href="?page={{ pagina.previous_page_number }}&status={{ status_filtro }}&avaliacao={{ avaliacao_filtro }}&q={{ busca }}&campus={{ campus_atual.pk|default:'todos' }}">Anterior</a>{% endif %}
+  Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}
+  {% if pagina.has_next %}<a href="?page={{ pagina.next_page_number }}&status={{ status_filtro }}&avaliacao={{ avaliacao_filtro }}&q={{ busca }}&campus={{ campus_atual.pk|default:'todos' }}">Próxima</a>{% endif %}
+</div>
+{% endblock %}

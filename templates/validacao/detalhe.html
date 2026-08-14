@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block titulo %}Conferência {{ declaracao.servidor.siape }}{% endblock %}
+{% block conteudo %}
+<p><a href="{% url 'validacao:fila' %}">← Fila</a></p>
+<header class="pagina-cab">
+  <div>
+    <p class="eyebrow">Conferência · exercício {{ declaracao.exercicio.ano }}</p>
+    <h1>{{ declaracao.servidor.nome_exibicao }} · {{ declaracao.servidor.siape }}</h1>
+    <p class="lead">{{ declaracao.campus }}</p>
+  </div>
+  <span class="badge badge--{{ declaracao.status }}">{{ declaracao.get_status_display }}</span>
+</header>
+
+<div class="aviso">
+  <strong>Como conferir:</strong> abra o comprovante do mês, compare com o valor e marque <em>Conferido</em> ou <em>Divergente</em>.
+  A marcação é gravada na hora.
+  {{ painel.qtd_cobertos }} de {{ painel.qtd_com_valor }} mês(es) com valor já têm comprovante.
+</div>
+
+<section class="cartao-passo">
+  <h2>1. Dados do plano</h2>
+  <dl class="ficha">
+    <div><dt>Operadora</dt><dd>{{ declaracao.operadora_nome|default:"—" }}</dd></div>
+    <div><dt>CNPJ</dt><dd>{{ declaracao.operadora_cnpj|default:"—" }}</dd></div>
+    <div><dt>Coparticipação</dt><dd>{{ declaracao.possui_coparticipacao|yesno:"Sim — conferir se o valor está sem coparticipação,Não" }}</dd></div>
+    <div><dt>Mudança de plano</dt><dd>{{ declaracao.mudanca_plano|yesno:"Sim,Não" }}</dd></div>
+    <div><dt>Exclusão no ano</dt><dd>{{ declaracao.exclusao_dependente|yesno:"Sim,Não" }}</dd></div>
+  </dl>
+  {% if painel.docs_caso %}
+  <h3>Documentos do caso (não são comprovante de mês)</h3>
+  <ul class="grade-anexos grade-anexos--compacta">
+    {% for anexo in painel.docs_caso %}
+    <li class="cartao-anexo cartao-anexo--compacto">
+      <span class="cartao-anexo__ext">{{ anexo.extensao }}</span>
+      <div class="cartao-anexo__corpo">
+        <p class="cartao-anexo__titulo">{{ anexo.rotulo }}</p>
+        <a class="cartao-anexo__arquivo" href="{{ anexo.arquivo.url }}" target="_blank" rel="noopener">{{ anexo.nome_original }}</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+<section class="cartao-passo">
+  <h2>2. Checklist</h2>
+  <ul class="checklist-conf">
+    {% for item in checklist %}
+    <li class="checklist-conf__item">
+      {% if item.alerta %}<span class="badge badge--ressarcimento_pendente">Atenção</span>
+      {% elif item.ok %}<span class="badge badge--concluida">Ok</span>
+      {% else %}<span class="badge badge--devolvida">Falta</span>{% endif %}
+      <span>{{ item.texto }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="cartao-passo">
+  <h2>3. Conferir mês a mês</h2>
+  <p class="ajuda">Marcar já grava. É preciso conferir os 12 meses, inclusive os com R$ 0,00. Encerrar só aparece quando todos estiverem conferidos. Se houver pendência ou divergência, devolva ao servidor.</p>
+  <p class="ajuda" id="status-gravacao" hidden></p>
+
+  <form method="post" action="{% url 'validacao:conferir' declaracao.pk %}" id="form-conferencia" data-autosave>
+    {% csrf_token %}
+    {% for item in painel.meses %}
+      <article class="conferencia-mes conferencia-mes--compacto {% if item.coberto %}conferencia-mes--ok{% elif item.com_valor %}conferencia-mes--falta{% endif %}" id="mes-{{ item.mes }}">
+        <div class="conferencia-mes__linha">
+          <strong class="conferencia-mes__nome">{{ item.rotulo }}</strong>
+          {% if item.com_valor %}
+            {% if item.coberto %}<span class="badge badge--concluida conferencia-mes__situacao">Com comprovante</span>
+            {% else %}<span class="badge badge--devolvida conferencia-mes__situacao">Sem comprovante</span>{% endif %}
+          {% else %}
+          <span class="texto-suave conferencia-mes__situacao">Sem mensalidade</span>
+          {% endif %}
+          <div class="conferencia-mes__valores">
+            {% for celula in item.celulas %}
+            <div class="conferencia-celula">
+              <span class="conferencia-celula__valor">{{ celula.beneficiario.get_tipo_display }} R$ {{ celula.mensalidade.valor|floatformat:2 }}</span>
+              <select name="c-{{ celula.mensalidade.pk }}" class="campo conferencia-mes__status" data-status-mes>
+                {% for val, rot in status_conf %}
+                <option value="{{ val }}" {% if celula.mensalidade.status_conferencia == val %}selected{% endif %}>{{ rot }}</option>
+                {% endfor %}
+              </select>
+              <input class="campo conferencia-mes__nota" name="n-{{ celula.mensalidade.pk }}" value="{{ celula.mensalidade.nota_gp }}" placeholder="Nota (opcional)">
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <p class="conferencia-mes__anexos">
+          {% if item.anexos %}
+            Comprovantes:
+            {% for anexo in item.anexos %}
+            <a href="{{ anexo.arquivo.url }}" target="_blank" rel="noopener">{{ anexo.rotulo }}</a>{% if not forloop.last %} · {% endif %}
+            {% endfor %}
+          {% elif item.com_valor %}
+            <span class="texto-suave">Nenhum comprovante neste mês.</span>
+          {% endif %}
+        </p>
+      </article>
+    {% endfor %}
+  </form>
+
+  {% if declaracao.status == "submetida" or declaracao.status == "em_conferencia" %}
+  <div class="acoes acoes-etapa">
+    <form method="post" action="{% url 'validacao:todos_ok' declaracao.pk %}">{% csrf_token %}
+      <button class="botao-secundario">Marcar todos conferidos</button>
+    </form>
+    <form method="post" action="{% url 'validacao:finalizar' declaracao.pk %}" id="acao-encerrar" {% if not conferencia_pronta %}hidden{% endif %}>
+      {% csrf_token %}
+      <button class="botao-primario">Encerrar conferência</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if declaracao.status != "devolvida" and declaracao.status != "rascunho" %}
+  <div class="devolver-box" id="acao-devolver" {% if conferencia_pronta and declaracao.status == "submetida" or conferencia_pronta and declaracao.status == "em_conferencia" %}hidden{% endif %}>
+    {% if declaracao.status == "submetida" or declaracao.status == "em_conferencia" %}
+    <p class="ajuda"><strong>Há mês pendente ou divergente</strong> (incluindo meses com R$ 0,00). Encerrar só fica disponível quando os 12 meses estiverem conferidos. Se o servidor precisa corrigir, devolva com o motivo:</p>
+    {% else %}
+    <p class="ajuda">Para gerar novo cálculo ou parecer, é preciso reabrir: devolva ao servidor com o motivo. Depois da correção e de uma nova conferência, o cálculo pode ser feito de novo.</p>
+    {% endif %}
+    <form method="post" action="{% url 'validacao:devolver' declaracao.pk %}" class="linha-form">
+      {% csrf_token %}
+      <input class="campo" name="motivo" placeholder="Descreva o que o servidor precisa corrigir" required>
+      <button class="botao-secundario">Devolver ao servidor</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+<section class="cartao-passo cartao-passo--acoes">
+  <h2>4. Cálculo e parecer</h2>
+  <p class="ajuda">Depois de encerrar a conferência, calcule os acertos e emita o parecer.</p>
+  {% if memoria %}
+  {% if not declaracao.avaliacao_vigente %}
+  <p class="ajuda">Há memória de um ciclo anterior. Ela deixou de valer quando a declaração foi reaberta; o servidor não vê esse resultado. Depois da nova conferência, calcule de novo.</p>
+  {% endif %}
+  <p>
+    Memória v{{ memoria.versao }} · valor a ressarcir:
+    <strong>R$ {{ memoria.valor_a_ressarcir }}</strong>
+    · {{ memoria.get_tipo_parecer_display|default:memoria.tipo_parecer }}
+    {% if memoria.usou_tabelado_como_recebido %}
+    <br><span class="ajuda">Premissa: sem folha importada, o tabelado foi usado como recebido.</span>
+    {% endif %}
+  </p>
+  <p>
+    <a href="{% url 'relatorios:memoria' declaracao.pk %}" target="_blank">Abrir memória de cálculo</a>
+    {% if declaracao.parecer_em %}
+    ·
+    <a href="{% url 'relatorios:parecer' declaracao.pk %}" target="_blank">Abrir parecer</a>
+    {% endif %}
+  </p>
+  {% endif %}
+  {% if declaracao.status == "conferida" %}
+  <div class="acoes">
+    <form method="post" action="{% url 'validacao:calcular' declaracao.pk %}">{% csrf_token %}
+      <button class="botao-primario">Calcular acertos</button>
+    </form>
+  </div>
+  {% elif declaracao.status == "calculada" %}
+  <form method="post" action="{% url 'validacao:emitir' declaracao.pk %}">
+    {% csrf_token %}
+    <label class="rotulo">Observações do parecer
+      <textarea class="campo" name="observacao_parecer" rows="3">{{ declaracao.observacao_parecer }}</textarea>
+    </label>
+    <button class="botao-primario">Emitir parecer</button>
+  </form>
+  {% elif declaracao.parecer_em %}
+  <p class="ajuda">O parecer já foi emitido. Para nova versão do cálculo ou do parecer, devolva a declaração ao servidor e refaça a conferência.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var form = document.getElementById("form-conferencia");
+  var statusEl = document.getElementById("status-gravacao");
+  var encerrar = document.getElementById("acao-encerrar");
+  var devolverBox = document.getElementById("acao-devolver");
+  var timer;
+  if (!form) return;
+
+  function mostrar(texto, erro) {
+    if (!statusEl) return;
+    statusEl.hidden = false;
+    statusEl.textContent = texto;
+    statusEl.classList.toggle("previa-meses--alerta", !!erro);
+  }
+
+  function alternarAcoes(pronta) {
+    if (encerrar) encerrar.hidden = !pronta;
+    if (devolverBox) devolverBox.hidden = !!pronta;
+  }
+
+  function gravar() {
+    fetch(form.action, {
+      method: "POST",
+      body: new FormData(form),
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+      credentials: "same-origin"
+    }).then(function (resposta) {
+      return resposta.json().then(function (json) {
+        if (!resposta.ok || !json.ok) throw new Error(json.erro || "Não foi possível gravar.");
+        mostrar("Marcação gravada.");
+        if (typeof json.pronta === "boolean") alternarAcoes(json.pronta);
+      });
+    }).catch(function (erro) {
+      mostrar(erro.message || "Não foi possível gravar.", true);
+    });
+  }
+
+  form.addEventListener("change", function (ev) {
+    if (ev.target && ev.target.matches("select, input")) gravar();
+  });
+  form.addEventListener("input", function (ev) {
+    if (!ev.target || !ev.target.matches("input")) return;
+    clearTimeout(timer);
+    timer = setTimeout(gravar, 400);
+  });
+})();
+</script>
+{% endblock %}

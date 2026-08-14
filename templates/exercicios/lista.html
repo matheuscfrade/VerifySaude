@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titulo %}Exercícios{% endblock %}
+{% block conteudo %}
+<h1>Exercícios</h1>
+<p class="lead">
+  O administrador abre o período de comprovação. Só o exercício aberto vale para novas declarações, fila da GP e cálculos.
+  O ano sugerido ao cadastrar é o ano civil menos um (em 2027, o exercício típico é 2026).
+</p>
+<div class="acoes">
+  <a class="botao-primario" href="{% url 'nucleo:exercicio_novo' %}">Novo exercício</a>
+</div>
+<table class="tabela">
+  <thead>
+    <tr><th>Ano</th><th>Situação</th><th>Prazo de submissão</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for e in exercicios %}
+    <tr>
+      <td>{{ e.ano }}</td>
+      <td>{% if e.aberto %}<span class="badge badge--concluida">Aberto</span>{% else %}Fechado{% endif %}</td>
+      <td>{% if e.prazo_submissao %}{{ e.prazo_submissao|date:"d/m/Y" }}{% else %}—{% endif %}</td>
+      <td>
+        <a href="{% url 'nucleo:exercicio_editar' e.pk %}">Editar</a>
+        {% if e.aberto %}
+        <form method="post" action="{% url 'nucleo:exercicio_fechar' e.pk %}" class="inline">
+          {% csrf_token %}
+          <button class="link-acao">Fechar</button>
+        </form>
+        {% else %}
+        <form method="post" action="{% url 'nucleo:exercicio_abrir' e.pk %}" class="inline">
+          {% csrf_token %}
+          <button class="link-acao link-acao--ok">Abrir</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4">Nenhum exercício cadastrado. Abra o período para o sistema funcionar.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

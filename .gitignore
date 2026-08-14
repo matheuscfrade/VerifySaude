@@ -1,0 +1,32 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+db.sqlite3
+.env
+media/
+staticfiles/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+.idea/
+.vscode/
+*.log
+
+# testes (ficam só na máquina local)
+pytest.ini
+requirements-dev.txt
+**/tests.py
+**/test_*.py
+**/tests/
+**/testutils.py
+
+# dados locais e material de apoio
+*.xlsx
+*.xls
+*.pdf
+*.csv
+nucleo/management/commands/seed_demo.py

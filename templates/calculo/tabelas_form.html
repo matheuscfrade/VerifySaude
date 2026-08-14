@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}Tabela per capita{% endblock %}
+{% block conteudo %}
+<p><a href="{% url 'nucleo:tabelas' %}">← Tabelas per capita</a></p>
+<h1>{% if tabela %}Editar tabela{% else %}Nova tabela per capita{% endif %}</h1>
+<form method="post">
+  {% csrf_token %}
+  <div class="grade-form">
+    <label class="rotulo">Fundamento legal {{ form.fundamento_legal }}</label>
+    <label class="rotulo">Início da vigência {{ form.vigencia_inicio }}</label>
+    <label class="rotulo">Fim da vigência (vazio = atual) {{ form.vigencia_fim }}</label>
+  </div>
+
+  <h2 class="secao">Faixas (idade × remuneração → valor)</h2>
+  <p class="ajuda">Remuneração máxima em branco significa “ou mais”.</p>
+  {{ formset.management_form }}
+  <table class="tabela">
+    <thead>
+      <tr>
+        <th>Idade mín.</th><th>Idade máx.</th>
+        <th>Remuneração mín.</th><th>Remuneração máx.</th>
+        <th>Valor per capita</th><th>Excluir</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in formset %}
+      <tr>
+        {% for hidden in f.hidden_fields %}{{ hidden }}{% endfor %}
+        <td>{{ f.idade_min }}</td>
+        <td>{{ f.idade_max }}</td>
+        <td>{{ f.remuneracao_min }}</td>
+        <td>{{ f.remuneracao_max }}</td>
+        <td>{{ f.valor }}</td>
+        <td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>
+      </tr>
+      {% if f.errors %}<tr><td colspan="6">{{ f.errors }}</td></tr>{% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="acoes">
+    <button class="botao-primario">Salvar</button>
+  </div>
+</form>
+{% endblock %}

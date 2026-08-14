@@ -1,0 +1,74 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{{ sistema_nome }}{% endblock %} · IFMG</title>
+  <link rel="stylesheet" href="{% static 'css/suap-ifmg.css' %}">
+</head>
+<body class="{% block corpo_classe %}autenticado{% endblock %}">
+  <a class="pular-conteudo" href="#conteudo">Ir para o conteúdo</a>
+  <header class="barra-topo">
+    <div class="barra-topo__marca">
+      <a href="{% if user.is_authenticated %}{% url 'declaracoes:minha' %}{% else %}{% url 'contas:login' %}{% endif %}" class="marca-link">
+      <img src="{% static 'img/ifmg-logo.svg' %}" alt="IFMG" class="logo-ifmg">
+      <div>
+        <strong>{{ sistema_nome }}</strong>
+        <span>Instituto Federal de Minas Gerais</span>
+      </div>
+      </a>
+    </div>
+    {% if user.is_authenticated %}
+    <div class="barra-topo__usuario">
+      <span>{{ user.nome_exibicao }} · {{ user.siape }}</span>
+      {% if user.campus %}<span class="campus-chip">{{ user.campus.sigla }}</span>{% endif %}
+      <form method="post" action="{% url 'contas:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="link-sair">Sair</button>
+      </form>
+    </div>
+    {% endif %}
+  </header>
+
+  <div class="envoltorio">
+    {% if user.is_authenticated %}
+    <aside class="menu-lateral">
+      <p class="menu-lateral__rotulo">Módulos</p>
+      <nav>
+        <a href="{% url 'declaracoes:minha' %}" class="{% if request.resolver_match.app_name == 'declaracoes' %}ativo{% endif %}">Minhas declarações</a>
+        {% if user.eh_gp %}
+        <a href="{% url 'validacao:fila' %}" class="{% if request.resolver_match.url_name == 'fila' or request.resolver_match.url_name == 'detalhe' %}ativo{% endif %}">Fila GP</a>
+        <a href="{% url 'validacao:painel' %}" class="{% if request.resolver_match.url_name == 'painel' %}ativo{% endif %}">Acompanhamento</a>
+        {% endif %}
+        {% if user.pode_gerir_cadastros %}
+        <p class="menu-lateral__rotulo">Cadastros</p>
+        <a href="{% url 'nucleo:campi' %}" class="{% if request.resolver_match.url_name == 'campi' or request.resolver_match.url_name == 'campus_editar' or request.resolver_match.url_name == 'campus_novo' %}ativo{% endif %}">Campi</a>
+        <a href="{% url 'nucleo:tipos' %}" class="{% if 'tipo' in request.resolver_match.url_name %}ativo{% endif %}">Tipos de usuário</a>
+        <a href="{% url 'nucleo:usuarios' %}" class="{% if 'usuario' in request.resolver_match.url_name %}ativo{% endif %}">Usuários</a>
+        <a href="{% url 'nucleo:tabelas' %}" class="{% if 'tabela' in request.resolver_match.url_name %}ativo{% endif %}">Tabela per capita</a>
+        {% if user.eh_administrador %}
+        <a href="{% url 'nucleo:exercicios' %}" class="{% if 'exercicio' in request.resolver_match.url_name %}ativo{% endif %}">Exercícios</a>
+        <a href="{% url 'integracoes:importar' %}" class="{% if request.resolver_match.app_name == 'integracoes' %}ativo{% endif %}">Importar folha</a>
+        {% endif %}
+        {% endif %}
+      </nav>
+      <p class="menu-lateral__exercicio">Exercício {{ exercicio_corrente }}</p>
+    </aside>
+    {% endif %}
+
+    <main id="conteudo" class="conteudo">
+      {% if messages %}
+        <ul class="mensagens">
+          {% for message in messages %}
+            <li class="mensagens__item mensagens__item--{{ message.tags }}">{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% block conteudo %}{% endblock %}
+    </main>
+  </div>
+  <script src="{% static 'js/datas.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

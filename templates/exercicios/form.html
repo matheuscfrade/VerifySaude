@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Exercício{% endblock %}
+{% block conteudo %}
+<p><a href="{% url 'nucleo:exercicios' %}">← Exercícios</a></p>
+<h1>{% if exercicio %}Editar {{ exercicio.ano }}{% else %}Novo exercício{% endif %}</h1>
+<form method="post" class="cartao-form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <label class="rotulo">Ano do exercício {{ form.ano }}</label>
+  <p class="ajuda">Ano das mensalidades comprovadas (não o ano civil em que o servidor preenche).</p>
+  <label class="rotulo">Prazo de submissão {{ form.prazo_submissao }}</label>
+  <p class="ajuda">Depois desta data o servidor não consegue submeter. Deixe em branco para não limitar.</p>
+  <label class="check">{{ form.aberto }} {{ form.aberto.label }}</label>
+  <div class="acoes"><button class="botao-primario">Salvar</button></div>
+</form>
+{% endblock %}

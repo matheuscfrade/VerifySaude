@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block titulo %}Minhas declarações{% endblock %}
+{% block conteudo %}
+<header class="pagina-cab">
+  <div>
+    <p class="eyebrow">{% if exercicio %}Exercício {{ exercicio.ano }}{% else %}VerifySaúde{% endif %}</p>
+    <h1>Minhas declarações</h1>
+    <p class="lead">Olá, {{ user.nome_exibicao }}. Acompanhe a situação e a avaliação de cada exercício.</p>
+  </div>
+</header>
+
+{% if pode_iniciar %}
+<div class="aviso aviso--ok">
+  <p>O exercício <strong>{{ exercicio.ano }}</strong> está aberto. Inicie a declaração para comprovar as mensalidades pagas nesse ano.</p>
+  <form method="post" action="{% url 'declaracoes:iniciar' %}" class="acoes">
+    {% csrf_token %}
+    <button class="botao-primario">Iniciar declaração {{ exercicio.ano }}</button>
+  </form>
+</div>
+{% elif not exercicio %}
+<p class="ajuda">Nenhum exercício está aberto no momento. Você ainda pode consultar as declarações de anos anteriores.</p>
+{% endif %}
+
+<table class="tabela">
+  <thead>
+    <tr>
+      <th>Exercício</th>
+      <th>Situação</th>
+      <th>Avaliação</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for d in declaracoes %}
+    <tr>
+      <td>
+        <strong>{{ d.exercicio.ano }}</strong>
+        {% if exercicio and d.exercicio_id == exercicio.id %}
+        <span class="texto-suave"> · atual</span>
+        {% endif %}
+      </td>
+      <td><span class="badge badge--{{ d.status }}">{{ d.get_status_display }}</span></td>
+      <td>
+        {{ d.rotulo_avaliacao }}
+        {% if d.avaliacao_vigente %}
+          {% with memoria=d.memoria_vigente %}
+            {% if memoria and not memoria.aprovado %} de R$ {{ memoria.valor_a_ressarcir }}{% endif %}
+          {% endwith %}
+        {% endif %}
+      </td>
+      <td><a href="{% url 'declaracoes:detalhe' d.pk %}">{% if d.editavel %}Continuar{% else %}Abrir{% endif %}</a></td>
+    </tr>
+    {% empty %}
+    <tr>
+      <td colspan="4">
+        {% if pode_iniciar %}
+        Você ainda não iniciou a declaração deste exercício.
+        {% else %}
+        Nenhuma declaração encontrada.
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<section class="legenda-situacao" aria-labelledby="legenda-situacao-titulo">
+  <header class="legenda-situacao__cab">
+    <h2 id="legenda-situacao-titulo">O que significa cada situação</h2>
+    <p class="ajuda">A declaração segue este caminho. A coluna Avaliação só aparece depois do parecer. Se for devolvida, o resultado anterior deixa de valer.</p>
+  </header>
+  <div class="legenda-situacao__grupos">
+    {% for titulo, itens in legenda_grupos %}
+    <article class="legenda-grupo">
+      <h3>{{ titulo }}</h3>
+      <ul>
+        {% for codigo, rotulo, texto in itens %}
+        <li>
+          <span class="badge badge--{{ codigo }}">{{ rotulo }}</span>
+          <p>{{ texto }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
