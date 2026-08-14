@@ -57,6 +57,7 @@ class UsuarioManager(UserManager):
 class Usuario(AbstractUser):
     username = None
     siape = models.CharField("matrícula SIAPE", max_length=20, unique=True)
+    nome = models.CharField("nome completo", max_length=255, blank=True)
     cpf = models.CharField("CPF", max_length=11, unique=True)
     nome_social = models.CharField("nome social", max_length=255, blank=True)
     data_nascimento = models.DateField("data de nascimento", null=True, blank=True)
@@ -85,6 +86,16 @@ class Usuario(AbstractUser):
     class Meta:
         verbose_name = "usuário"
         verbose_name_plural = "usuários"
+
+    def get_full_name(self) -> str:
+        if (self.nome or "").strip():
+            return self.nome.strip()
+        legado = f"{self.first_name} {self.last_name}".strip()
+        return legado
+
+    def get_short_name(self) -> str:
+        completo = self.get_full_name()
+        return completo.split()[0] if completo else self.siape
 
     def __str__(self) -> str:
         return f"{self.get_full_name() or self.siape} ({self.siape})"
@@ -142,4 +153,8 @@ class Usuario(AbstractUser):
     def save(self, *args, **kwargs):
         if self.setor_id and self.setor and self.setor.campus_id:
             self.campus_id = self.setor.campus_id
+        if not (self.nome or "").strip():
+            self.nome = f"{self.first_name} {self.last_name}".strip()
+        else:
+            self.nome = self.nome.strip()
         super().save(*args, **kwargs)

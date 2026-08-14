@@ -74,9 +74,10 @@ def aplicar_filtros(qs, status="", busca="", avaliacao=""):
     if busca:
         qs = qs.filter(
             Q(siape__icontains=busca)
+            | Q(nome__icontains=busca)
+            | Q(nome_social__icontains=busca)
             | Q(first_name__icontains=busca)
             | Q(last_name__icontains=busca)
-            | Q(nome_social__icontains=busca)
         )
     return qs
 

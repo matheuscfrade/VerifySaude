@@ -113,9 +113,7 @@ def _salvar_grade(request, declaracao: Declaracao) -> None:
                     request.user.data_nascimento = nasc
             if nome:
                 beneficiario.nome = nome
-                partes = nome.split()
-                request.user.first_name = partes[0]
-                request.user.last_name = " ".join(partes[1:])
+                request.user.nome = nome.strip()
             request.user.save()
             beneficiario.save()
         for mensalidade in beneficiario.mensalidades.all():

@@ -12,7 +12,7 @@ class BeneficiarioInline(admin.TabularInline):
 class DeclaracaoAdmin(admin.ModelAdmin):
     list_display = ("servidor", "exercicio", "campus", "status")
     list_filter = ("status", "campus", "exercicio")
-    search_fields = ("servidor__siape", "servidor__first_name")
+    search_fields = ("servidor__siape", "servidor__nome", "servidor__first_name")
     inlines = [BeneficiarioInline]
 
 

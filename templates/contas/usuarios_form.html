@@ -7,8 +7,7 @@
   {% csrf_token %}
   {{ form.non_field_errors }}
   <label class="rotulo">SIAPE {{ form.siape }}</label>
-  <label class="rotulo">Nome {{ form.first_name }}</label>
-  <label class="rotulo">Sobrenome {{ form.last_name }}</label>
+  <label class="rotulo">Nome completo {{ form.nome }}</label>
   <label class="rotulo">Nome social {{ form.nome_social }}</label>
   <label class="rotulo">CPF {{ form.cpf }}</label>
   <label class="rotulo">E-mail {{ form.email }}</label>

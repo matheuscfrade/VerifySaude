@@ -56,8 +56,7 @@ class UsuarioCadastroForm(forms.ModelForm):
         model = Usuario
         fields = (
             "siape",
-            "first_name",
-            "last_name",
+            "nome",
             "nome_social",
             "cpf",
             "email",
@@ -68,8 +67,7 @@ class UsuarioCadastroForm(forms.ModelForm):
         )
         widgets = {
             "siape": Campo(),
-            "first_name": Campo(),
-            "last_name": Campo(),
+            "nome": Campo(attrs={"placeholder": "Nome completo", "autocomplete": "name"}),
             "nome_social": Campo(),
             "cpf": Campo(),
             "email": Campo(),
@@ -81,7 +79,10 @@ class UsuarioCadastroForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         campi = campi if campi is not None else Campus.objects.filter(ativo=True)
         self.fields["campus"].queryset = campi
+        self.fields["nome"].required = True
         self.fields["data_nascimento"].input_formats = ["%d/%m/%Y", "%d/%m/%y", "%Y-%m-%d"]
+        if self.instance.pk and not (self.initial.get("nome") or "").strip():
+            self.initial["nome"] = self.instance.get_full_name()
         if self.instance.pk:
             self.fields["senha"].help_text = "Deixe em branco para manter a senha atual."
         else:

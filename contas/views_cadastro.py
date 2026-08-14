@@ -46,8 +46,12 @@ def lista_usuarios(request):
     qs = aplica_campus(_usuarios_visiveis(request.user), campus_selecionado(request))
     busca = request.GET.get("q", "").strip()
     if busca:
-        qs = qs.filter(siape__icontains=busca) | qs.filter(first_name__icontains=busca) | qs.filter(
-            last_name__icontains=busca
+        qs = (
+            qs.filter(siape__icontains=busca)
+            | qs.filter(nome__icontains=busca)
+            | qs.filter(nome_social__icontains=busca)
+            | qs.filter(first_name__icontains=busca)
+            | qs.filter(last_name__icontains=busca)
         )
     pagina = Paginator(qs.order_by("siape"), 25).get_page(request.GET.get("page"))
     return render(

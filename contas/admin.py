@@ -13,13 +13,13 @@ class TipoUsuarioAdmin(admin.ModelAdmin):
 class UsuarioAdmin(UserAdmin):
     ordering = ("siape",)
     list_display = ("siape", "nome_exibicao", "email", "campus", "setor", "is_staff")
-    search_fields = ("siape", "first_name", "last_name", "cpf", "email")
+    search_fields = ("siape", "nome", "nome_social", "first_name", "last_name", "cpf", "email")
     filter_horizontal = ("tipos", "groups", "user_permissions")
     fieldsets = (
         (None, {"fields": ("siape", "password")}),
         (
             "Dados pessoais",
-            {"fields": ("first_name", "last_name", "nome_social", "cpf", "data_nascimento", "email", "campus", "setor")},
+            {"fields": ("nome", "nome_social", "cpf", "data_nascimento", "email", "campus", "setor")},
         ),
         ("Tipos", {"fields": ("tipos",)}),
         ("Permissões", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
@@ -30,7 +30,7 @@ class UsuarioAdmin(UserAdmin):
             None,
             {
                 "classes": ("wide",),
-                "fields": ("siape", "cpf", "email", "password1", "password2", "campus"),
+                "fields": ("siape", "nome", "cpf", "email", "password1", "password2", "campus"),
             },
         ),
     )
