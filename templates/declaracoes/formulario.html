@@ -19,7 +19,7 @@ try {
 </header>
 
 {% if declaracao.status == "devolvida" %}
-<div class="aviso aviso--erro"><strong>Devolvida pela GP:</strong> {{ declaracao.observacao_devolucao }}</div>
+<div class="aviso aviso--erro"><strong>Devolvida pela Gestão de Pessoas:</strong> {{ declaracao.observacao_devolucao }}</div>
 {% endif %}
 
 <ol class="trilha-etapas">
@@ -328,17 +328,23 @@ try {
       <p><strong>Conferência concluída.</strong> Aguardando o cálculo dos acertos.</p>
       {% elif declaracao.status == "calculada" %}
       <p><strong>Cálculo realizado.</strong> Aguardando a emissão do parecer.</p>
-      {% elif declaracao.status == "parecer_emitido" or declaracao.status == "concluida" %}
+      {% elif declaracao.status == "concluida" %}
       <p><strong>Processo concluído.</strong> O parecer foi emitido. Não há reposição ao erário.</p>
       {% elif declaracao.status == "ressarcimento_pendente" %}
-      <p><strong>Há reposição ao erário.</strong> O parecer indica valor a devolver. Acompanhe as orientações da Gestão de Pessoas.</p>
+      <p><strong>Há reposição ao erário.</strong> Acompanhe a nota técnica e as etapas abaixo.</p>
+      {% elif declaracao.status == "reposicao_quitada" %}
+      <p><strong>Reposição quitada.</strong> O pagamento foi registrado pela Gestão de Pessoas.</p>
       {% else %}
       <p><strong>Situação:</strong> {{ declaracao.get_status_display }}.</p>
       {% endif %}
       {% if declaracao.submetida_em %}
       <p class="ajuda">Enviada em {{ declaracao.submetida_em|date:"d/m/Y H:i" }}.</p>
       {% endif %}
-      <p>Você não precisa fazer mais nada neste formulário, a não ser que a declaração seja devolvida para correção.</p>
+      {% if reposicao and reposicao.pode_manifestar %}
+      <p>Há um prazo para você se manifestar sobre a reposição. Use o bloco abaixo.</p>
+      {% else %}
+      <p>Você não precisa alterar este formulário, a não ser que a declaração seja devolvida para correção.</p>
+      {% endif %}
     </div>
     {% if memoria and declaracao.avaliacao_vigente %}
     <div class="resultado-avaliacao {% if memoria.aprovado %}aviso--ok{% else %}aviso--erro{% endif %} aviso">
@@ -347,21 +353,22 @@ try {
       <p><strong>Aprovado.</strong> O valor pago no plano é maior ou igual ao custeio parcial da União. Não há reposição ao erário.</p>
       {% else %}
       <p><strong>Reposição ao erário.</strong> Houve recebimento a maior do auxílio, no valor de
-        <strong>R$ {{ memoria.valor_a_ressarcir }}</strong>
-        (negativo = valor a devolver). A reposição é operacionalizada fora deste sistema (GRU/consignação).</p>
+        <strong>R$ {{ memoria.valor_a_devolver }}</strong>.</p>
       {% endif %}
       <dl class="ficha">
-        <div><dt>Valor a ressarcir</dt><dd>R$ {{ memoria.valor_a_ressarcir }}</dd></div>
+        {% if not memoria.aprovado %}
+        <div><dt>Valor a devolver</dt><dd>R$ {{ memoria.valor_a_devolver }}</dd></div>
+        {% endif %}
         <div><dt>Tipo do parecer</dt><dd>{{ memoria.get_tipo_parecer_display|default:memoria.tipo_parecer }}</dd></div>
         {% if declaracao.parecer_em %}
         <div><dt>Parecer emitido em</dt><dd>{{ declaracao.parecer_em|date:"d/m/Y H:i" }}</dd></div>
         {% endif %}
       </dl>
       {% if declaracao.observacao_parecer %}
-      <p><strong>Observações da GP:</strong> {{ declaracao.observacao_parecer }}</p>
+      <p><strong>Observações da Gestão de Pessoas:</strong> {{ declaracao.observacao_parecer }}</p>
       {% endif %}
       <p>
-        <a href="{% url 'relatorios:parecer' declaracao.pk %}" target="_blank">Abrir parecer</a>
+        <a href="{% url 'relatorios:parecer' declaracao.pk %}" target="_blank">{% if reposicao %}Abrir nota técnica{% else %}Abrir parecer{% endif %}</a>
         ·
         <a href="{% url 'relatorios:memoria' declaracao.pk %}" target="_blank">Abrir memória de cálculo</a>
       </p>
@@ -371,6 +378,10 @@ try {
   </section>
   {% endif %}
 </form>
+
+{% if reposicao and memoria %}
+{% include "declaracoes/_reposicao.html" %}
+{% endif %}
 
 {% if declaracao.editavel %}
 <dialog class="popup" id="popup-dependente">

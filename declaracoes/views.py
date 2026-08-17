@@ -6,12 +6,14 @@ from django.views.decorators.http import require_POST
 
 from exercicios.services import ExercicioIndisponivel, obter_exercicio_corrente, obter_ou_abrir_exercicio
 from nucleo.constants import (
+    FORMAS_PAGAMENTO,
     LEGENDA_SITUACAO,
     LEGENDA_SITUACAO_DICT,
     LEGENDA_SITUACAO_GRUPOS,
     MESES,
     TIPOS_ANEXO,
     TIPOS_COMPROVANTE,
+    TIPOS_MANIFESTACAO,
 )
 from nucleo.datas import parse_data
 from nucleo.money import parse_money
@@ -28,6 +30,9 @@ from .regras import (
     pendencias_submissao,
     tem_dependente_21_24,
 )
+from validacao.reposicao import obter_reposicao, registrar_manifestacao, sincronizar_etapa
+from validacao.services import ValidacaoInvalida
+
 from .services import (
     DeclaracaoInvalida,
     adicionar_dependente,
@@ -61,7 +66,7 @@ def _voltar_declaracao(declaracao: Declaracao, ancora: str | None = None):
 def lista(request):
     declaracoes = list(
         Declaracao.objects.filter(servidor=request.user)
-        .select_related("exercicio", "campus")
+        .select_related("exercicio", "campus", "reposicao")
         .order_by("-exercicio__ano")
     )
     exercicio = obter_exercicio_corrente()
@@ -177,6 +182,9 @@ def minha_declaracao(request, pk):
 
     titular = declaracao.titular
     liberada = etapa_visivel(declaracao)
+    reposicao = obter_reposicao(declaracao)
+    if reposicao:
+        sincronizar_etapa(reposicao)
     trilha = [
         {
             "num": num,
@@ -204,8 +212,34 @@ def minha_declaracao(request, pk):
             "etapa_liberada": liberada,
             "trilha": trilha,
             "memoria": declaracao.memoria_vigente(),
+            "reposicao": reposicao,
+            "formas_pagamento": FORMAS_PAGAMENTO,
+            "tipos_manifestacao": TIPOS_MANIFESTACAO,
         },
     )
+
+
+@login_required
+@require_POST
+def manifestar_reposicao(request, pk):
+    declaracao = _declaracao_do_usuario(request, pk)
+    reposicao = obter_reposicao(declaracao)
+    if reposicao is None:
+        messages.error(request, "Não há reposição ao erário nesta declaração.")
+        return _voltar_declaracao(declaracao, "passo-enviar")
+    try:
+        registrar_manifestacao(
+            reposicao,
+            ciencia=request.POST.get("ciencia") == "1",
+            tipo=request.POST.get("tipo_manifestacao", ""),
+            texto=request.POST.get("texto_manifestacao", ""),
+            forma=request.POST.get("forma_pagamento", ""),
+            parcelas=request.POST.get("qtd_parcelas"),
+        )
+        messages.success(request, "Manifestação registrada.")
+    except ValidacaoInvalida as exc:
+        messages.error(request, str(exc))
+    return _voltar_declaracao(declaracao, "passo-enviar")
 
 
 @login_required

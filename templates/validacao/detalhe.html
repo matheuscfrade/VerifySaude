@@ -8,7 +8,11 @@
     <h1>{{ declaracao.servidor.nome_exibicao }} · {{ declaracao.servidor.siape }}</h1>
     <p class="lead">{{ declaracao.campus }}</p>
   </div>
-  <span class="badge badge--{{ declaracao.status }}">{{ declaracao.get_status_display }}</span>
+  <div>
+    <span class="badge badge--{{ declaracao.status }}">{{ declaracao.get_status_display }}</span>
+    {% url 'validacao:excluir' declaracao.pk as url_excluir %}
+    {% include "nucleo/_excluir.html" with acao=url_excluir rotulo=declaracao.servidor.siape %}
+  </div>
 </header>
 
 <div class="aviso">
@@ -137,8 +141,12 @@
   <p class="ajuda">Há memória de um ciclo anterior. Ela deixou de valer quando a declaração foi reaberta; o servidor não vê esse resultado. Depois da nova conferência, calcule de novo.</p>
   {% endif %}
   <p>
-    Memória v{{ memoria.versao }} · valor a ressarcir:
-    <strong>R$ {{ memoria.valor_a_ressarcir }}</strong>
+    Memória v{{ memoria.versao }}
+    {% if memoria.aprovado %}
+    · sem reposição
+    {% else %}
+    · valor a devolver: <strong>R$ {{ memoria.valor_a_devolver }}</strong>
+    {% endif %}
     · {{ memoria.get_tipo_parecer_display|default:memoria.tipo_parecer }}
     {% if memoria.usou_tabelado_como_recebido %}
     <br><span class="ajuda">Premissa: sem folha importada, o tabelado foi usado como recebido.</span>
@@ -148,7 +156,7 @@
     <a href="{% url 'relatorios:memoria' declaracao.pk %}" target="_blank">Abrir memória de cálculo</a>
     {% if declaracao.parecer_em %}
     ·
-    <a href="{% url 'relatorios:parecer' declaracao.pk %}" target="_blank">Abrir parecer</a>
+    <a href="{% url 'relatorios:parecer' declaracao.pk %}" target="_blank">{% if reposicao %}Abrir nota técnica{% else %}Abrir parecer{% endif %}</a>
     {% endif %}
   </p>
   {% endif %}
@@ -170,6 +178,10 @@
   <p class="ajuda">O parecer já foi emitido. Para nova versão do cálculo ou do parecer, devolva a declaração ao servidor e refaça a conferência.</p>
   {% endif %}
 </section>
+
+{% if reposicao %}
+{% include "validacao/_reposicao.html" %}
+{% endif %}
 {% endblock %}
 
 {% block extra_js %}

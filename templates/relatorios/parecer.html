@@ -8,7 +8,7 @@
 </head>
 <body class="impressao">
   <header class="cabecalho-doc">
-    <img src="{% static 'img/ifmg-logo.svg' %}" alt="IFMG" class="logo-ifmg">
+    <img src="{% static 'img/ifmg-simples.png' %}?v=oficial" alt="Instituto Federal de Minas Gerais" class="logo-ifmg" width="231" height="64">
     <div>
       <strong>Instituto Federal de Minas Gerais</strong>
       <p>Pró-Reitoria de Gestão de Pessoas</p>
@@ -24,29 +24,17 @@
     da pessoa beneficiária, na hipótese de o segundo ser inferior ao primeiro;
   </p>
   <p>
-    Considerando as Portarias que fixam os valores per capita (MPOG nº 8/2016 e MGI nº 2.829/2024, conforme a competência);
+    Considerando a Portaria MGI nº 2.829, de 29 de abril de 2024, que fixa os valores per capita;
   </p>
   <p>
     Considerando a documentação comprobatória apresentada neste processo e a memória de cálculo anexa;
   </p>
 
-  {% if tipo == "aprovado" %}
   <p>
     Informamos que o valor despendido pelo(a) servidor(a) <strong>{{ declaracao.servidor.nome_exibicao|upper }}</strong>
     é maior ou igual ao custeio parcial da União. <strong>Não há acerto financeiro a ser realizado.</strong>
   </p>
   <p>Tendo em vista que não houve pagamento em desacordo com a legislação, <strong>concluímos</strong> o presente procedimento.</p>
-  {% else %}
-  <p>
-    Informamos que houve recebimento a maior do auxílio de caráter indenizatório, no valor de
-    <strong>R$ {{ memoria.valor_a_ressarcir|default:"0,00" }}</strong> (valor negativo indica reposição ao erário),
-    conforme memória de cálculo.
-  </p>
-  <p>
-    <strong>Concluímos</strong> pela necessidade de reposição ao erário, a ser operacionalizada em fluxo próprio
-    (GRU/consignação), fora deste sistema.
-  </p>
-  {% endif %}
 
   {% if declaracao.observacao_parecer %}
   <p>Observações: {{ declaracao.observacao_parecer }}</p>

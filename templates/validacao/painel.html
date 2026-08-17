@@ -37,6 +37,7 @@
       <option value="">Todas</option>
       <option value="aprovada" {% if avaliacao_filtro == "aprovada" %}selected{% endif %}>Aprovada</option>
       <option value="reposicao" {% if avaliacao_filtro == "reposicao" %}selected{% endif %}>Reposição ao erário</option>
+      <option value="quitada" {% if avaliacao_filtro == "quitada" %}selected{% endif %}>Reposição quitada</option>
       <option value="sem" {% if avaliacao_filtro == "sem" %}selected{% endif %}>Sem avaliação vigente</option>
     </select>
   </label>
@@ -59,7 +60,7 @@
     <strong>{{ resumo.rascunho }}</strong>
     <span>Rascunho</span>
   </a>
-  <a class="painel-card" href="?campus={{ campus_atual.pk|default:'todos' }}&q={{ busca }}">
+  <a class="painel-card{% if status_filtro == 'enviadas' %} painel-card--ativo{% endif %}" href="?campus={{ campus_atual.pk|default:'todos' }}&status=enviadas&q={{ busca }}">
     <strong>{{ resumo.enviadas }}</strong>
     <span>Já enviaram</span>
   </a>
@@ -74,6 +75,10 @@
   <a class="painel-card{% if avaliacao_filtro == 'reposicao' %} painel-card--ativo{% endif %}" href="?campus={{ campus_atual.pk|default:'todos' }}&avaliacao=reposicao&q={{ busca }}">
     <strong>{{ resumo.ressarcimento_pendente }}</strong>
     <span>Reposição</span>
+  </a>
+  <a class="painel-card{% if avaliacao_filtro == 'quitada' %} painel-card--ativo{% endif %}" href="?campus={{ campus_atual.pk|default:'todos' }}&avaliacao=quitada&q={{ busca }}">
+    <strong>{{ resumo.reposicao_quitada }}</strong>
+    <span>Reposição quitada</span>
   </a>
 </div>
 
@@ -111,7 +116,7 @@
       </li>
       {% endfor %}
     </ul>
-    <p class="ajuda">Cinza: não iniciou · verde-claro: rascunho · azul: já enviou à GP.</p>
+    <p class="ajuda">Cinza: não iniciou · verde-claro: rascunho · azul: já enviou à Gestão de Pessoas.</p>
   </article>
   {% endif %}
 </section>
@@ -137,8 +142,10 @@
       <td><span class="badge badge--{{ u.situacao }}">{{ u.rotulo_situacao }}</span></td>
       <td>{{ u.rotulo_avaliacao }}</td>
       <td>
-        {% if u.dec_id and u.situacao != "rascunho" and u.situacao != "nao_iniciada" %}
+        {% if u.dec_id %}
         <a href="{% url 'validacao:detalhe' u.dec_id %}">Abrir</a>
+        {% url 'validacao:excluir' u.dec_id as url_excluir %}
+        {% include "nucleo/_excluir.html" with acao=url_excluir rotulo=u.siape %}
         {% else %}
         —
         {% endif %}

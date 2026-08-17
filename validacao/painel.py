@@ -19,9 +19,9 @@ ENVIADAS = frozenset(
         "em_conferencia",
         "conferida",
         "calculada",
-        "parecer_emitido",
         "concluida",
         "ressarcimento_pendente",
+        "reposicao_quitada",
     }
 )
 
@@ -29,6 +29,8 @@ ENVIADAS = frozenset(
 def rotulo_avaliacao_painel(status: str | None) -> str:
     if status == "concluida":
         return "Aprovada"
+    if status == "reposicao_quitada":
+        return "Reposição quitada"
     if status == "ressarcimento_pendente":
         return "Reposição ao erário"
     return "—"
@@ -63,12 +65,16 @@ def anotar_situacao(qs, exercicio):
 
 
 def aplicar_filtros(qs, status="", busca="", avaliacao=""):
-    if status:
+    if status == "enviadas":
+        qs = qs.filter(situacao__in=ENVIADAS)
+    elif status:
         qs = qs.filter(situacao=status)
     if avaliacao == "aprovada":
         qs = qs.filter(situacao="concluida")
     elif avaliacao == "reposicao":
         qs = qs.filter(situacao="ressarcimento_pendente")
+    elif avaliacao == "quitada":
+        qs = qs.filter(situacao="reposicao_quitada")
     elif avaliacao == "sem":
         qs = qs.exclude(situacao__in=STATUS_AVALIACAO_VIGENTE)
     if busca:
@@ -106,6 +112,7 @@ def montar_totais(qs) -> dict:
         "devolvida": brutos.get("devolvida", 0),
         "concluida": brutos.get("concluida", 0),
         "ressarcimento_pendente": brutos.get("ressarcimento_pendente", 0),
+        "reposicao_quitada": brutos.get("reposicao_quitada", 0),
         "enviadas": sum(brutos.get(codigo, 0) for codigo in ENVIADAS),
         "barras": barras,
     }

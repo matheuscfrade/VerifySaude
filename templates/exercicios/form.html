@@ -13,4 +13,8 @@
   <label class="check">{{ form.aberto }} {{ form.aberto.label }}</label>
   <div class="acoes"><button class="botao-primario">Salvar</button></div>
 </form>
+{% if exercicio %}
+{% url 'nucleo:exercicio_excluir' exercicio.pk as url_excluir %}
+{% include "nucleo/_excluir.html" with acao=url_excluir rotulo=exercicio.ano %}
+{% endif %}
 {% endblock %}

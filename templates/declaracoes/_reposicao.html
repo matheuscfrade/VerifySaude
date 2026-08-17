@@ -1,0 +1,111 @@
+<section class="cartao-passo" id="reposicao">
+  <h2>Reposição ao erário</h2>
+  <p>
+    <span class="badge badge--{{ reposicao.etapa_efetiva }}">{{ reposicao.rotulo_etapa }}</span>
+    · valor a devolver: <strong>R$ {{ memoria.valor_a_devolver }}</strong>
+  </p>
+  <p>
+    <a href="{% url 'relatorios:nota_tecnica' declaracao.pk %}" target="_blank">Abrir nota técnica</a>
+    ·
+    <a href="{% url 'relatorios:memoria' declaracao.pk %}" target="_blank">Abrir memória de cálculo</a>
+    {% if reposicao.etapa == "homologada" or reposicao.etapa == "quitada" %}
+    ·
+    <a href="{% url 'relatorios:decisao' declaracao.pk %}" target="_blank">Abrir decisão</a>
+    {% endif %}
+  </p>
+
+  {% if reposicao.pode_notificar %}
+  <p class="ajuda">A Gestão de Pessoas ainda vai notificá-lo(a) neste sistema para apresentar a manifestação.</p>
+  {% endif %}
+
+  {% if reposicao.prazo_manifestacao %}
+  <p class="ajuda">Prazo para manifestação: <strong>{{ reposicao.prazo_manifestacao|date:"d/m/Y" }}</strong>.</p>
+  {% endif %}
+
+  {% if reposicao.pode_manifestar %}
+  <form method="post" action="{% url 'declaracoes:reposicao_manifestar' declaracao.pk %}" id="form-manifestacao">
+    {% csrf_token %}
+    <p>Leia a nota técnica e registre sua manifestação. O desconto em folha ou a GRU são feitos fora deste sistema; aqui você escolhe a forma e acompanha as etapas.</p>
+    <label class="check">
+      <input type="checkbox" name="ciencia" value="1" required>
+      Estou ciente da nota técnica e do valor a devolver.
+    </label>
+    <label class="rotulo">Manifestação
+      <select class="campo" name="tipo_manifestacao" id="tipo-manifestacao" required>
+        <option value="">Selecione</option>
+        {% for val, rot in tipos_manifestacao %}
+        <option value="{{ val }}">{{ rot }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="rotulo">Forma de pagamento
+      <select class="campo" name="forma_pagamento" id="forma-pagamento">
+        <option value="">Selecione</option>
+        {% for val, rot in formas_pagamento %}
+        <option value="{{ val }}">{{ rot }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="rotulo" id="campo-parcelas" hidden>Quantidade de parcelas
+      <input class="campo" name="qtd_parcelas" type="number" min="2" placeholder="mínimo 2">
+    </label>
+    <label class="rotulo">Texto (obrigatório na contestação)
+      <textarea class="campo" name="texto_manifestacao" rows="4" placeholder="Se aceitar, pode informar observações. Se contestar, descreva os motivos."></textarea>
+    </label>
+    <div class="acoes">
+      <button class="botao-primario">Enviar manifestação</button>
+    </div>
+  </form>
+  <script>
+  (function () {
+    var forma = document.getElementById("forma-pagamento");
+    var parcelas = document.getElementById("campo-parcelas");
+    if (!forma || !parcelas) return;
+    function sync() { parcelas.hidden = forma.value !== "folha_parcelada"; }
+    forma.addEventListener("change", sync);
+    sync();
+  })();
+  </script>
+  {% elif reposicao.manifestado_em %}
+  <dl class="ficha">
+    <div><dt>Sua manifestação</dt><dd>{{ reposicao.get_tipo_manifestacao_display }} em {{ reposicao.manifestado_em|date:"d/m/Y H:i" }}</dd></div>
+    {% if reposicao.forma_pagamento %}
+    <div><dt>Forma escolhida</dt><dd>{{ reposicao.get_forma_pagamento_display }}{% if reposicao.qtd_parcelas %} · {{ reposicao.qtd_parcelas }} parcelas{% endif %}</dd></div>
+    {% endif %}
+  </dl>
+  {% if reposicao.texto_manifestacao %}
+  <p>{{ reposicao.texto_manifestacao }}</p>
+  {% endif %}
+  {% endif %}
+
+  {% if reposicao.etapa_efetiva == "prazo_esgotado" %}
+  <p class="ajuda">O prazo de 15 dias encerrou. A Gestão de Pessoas poderá homologar a reposição.</p>
+  {% endif %}
+
+  {% if reposicao.etapa == "homologada" or reposicao.lancamentos.exists %}
+  <p>
+    {% if reposicao.etapa == "homologada" %}
+    A reposição foi homologada.
+    {% endif %}
+    Total a devolver: <strong>R$ {{ reposicao.total_devolver }}</strong>
+    · já lançado: R$ {{ reposicao.total_lancado }}
+    · saldo: <strong>R$ {{ reposicao.saldo }}</strong>.
+  </p>
+  {% if reposicao.lancamentos.exists %}
+  <table class="tabela">
+    <thead><tr><th>Competência</th><th>Valor</th></tr></thead>
+    <tbody>
+      {% for item in reposicao.lancamentos.all %}
+      <tr><td>{{ item.competencia }}</td><td>R$ {{ item.valor }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% elif reposicao.etapa == "homologada" %}
+  <p class="ajuda">Ainda não há lançamento de desconto ou GRU.</p>
+  {% endif %}
+  {% endif %}
+
+  {% if reposicao.etapa == "quitada" %}
+  <p class="ajuda">Reposição quitada em {{ reposicao.quitada_em|date:"d/m/Y"|default:"—" }}.</p>
+  {% endif %}
+</section>

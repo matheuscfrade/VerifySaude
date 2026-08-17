@@ -9,9 +9,9 @@ from calculo.services import CalculoInvalido, calcular_declaracao, emitir_parece
 from declaracoes.regras import checklist_gp, painel_conferencia
 from declaracoes.models import Declaracao, MensalidadeMensal
 from exercicios.services import ExercicioIndisponivel, obter_exercicio_corrente, obter_ou_abrir_exercicio
-from nucleo.constants import MESES, STATUS_CONFERENCIA
+from nucleo.constants import FORMAS_PAGAMENTO, MESES, STATUS_CONFERENCIA
 from nucleo.escopo import aplica_campus, campi_para_seletor, campus_selecionado, pode_escolher_campus
-from nucleo.permissions import gp_required
+from nucleo.permissions import admin_required, gp_required, tentar_excluir
 from validacao.painel import (
     SITUACOES_PAINEL,
     anotar_situacao,
@@ -20,6 +20,15 @@ from validacao.painel import (
     rotulo_avaliacao_painel,
     totais_por_campus,
     universo_declarantes,
+)
+from validacao.models import LancamentoReposicao
+from validacao.reposicao import (
+    excluir_lancamento,
+    homologar,
+    notificar,
+    obter_reposicao,
+    registrar_pagamento,
+    sincronizar_etapa,
 )
 from validacao.services import (
     ValidacaoInvalida,
@@ -117,6 +126,9 @@ def detalhe(request, pk):
     declaracao = get_object_or_404(_qs(request, filtrar_campus=False), pk=pk)
     assumir(declaracao)
     memoria = declaracao.memorias.order_by("-versao").first()
+    reposicao = obter_reposicao(declaracao)
+    if reposicao:
+        sincronizar_etapa(reposicao)
     return render(
         request,
         "validacao/detalhe.html",
@@ -129,6 +141,8 @@ def detalhe(request, pk):
             "checklist": checklist_gp(declaracao),
             "painel": painel_conferencia(declaracao),
             "conferencia_pronta": conferencia_pronta(declaracao),
+            "reposicao": reposicao,
+            "formas_pagamento": FORMAS_PAGAMENTO,
         },
     )
 
@@ -212,6 +226,19 @@ def calcular_view(request, pk):
     return redirect("validacao:detalhe", pk=pk)
 
 
+@admin_required
+@require_POST
+def excluir_declaracao(request, pk):
+    declaracao = get_object_or_404(_qs(request, filtrar_campus=False), pk=pk)
+    rotulo = f"{declaracao.servidor.siape} / {declaracao.exercicio.ano}"
+    erro = tentar_excluir(declaracao)
+    if erro:
+        messages.error(request, f"Declaração {rotulo}: {erro}")
+        return redirect("validacao:detalhe", pk=pk)
+    messages.success(request, f"Declaração {rotulo} excluída.")
+    return redirect("validacao:fila")
+
+
 @gp_required
 @require_POST
 def emitir_view(request, pk):
@@ -221,7 +248,92 @@ def emitir_view(request, pk):
         declaracao.save(update_fields=["observacao_parecer"])
     try:
         emitir_parecer(declaracao)
-        messages.success(request, "Parecer emitido.")
+        declaracao.refresh_from_db()
+        if declaracao.status == "ressarcimento_pendente":
+            messages.success(request, "Parecer emitido. A Nota Técnica está pronta; notifique o servidor.")
+        else:
+            messages.success(request, "Parecer emitido.")
     except CalculoInvalido as exc:
+        messages.error(request, str(exc))
+    return redirect("validacao:detalhe", pk=pk)
+
+
+def _reposicao_da_declaracao(request, pk):
+    declaracao = get_object_or_404(_qs(request, filtrar_campus=False), pk=pk)
+    reposicao = obter_reposicao(declaracao)
+    if reposicao is None:
+        raise ValidacaoInvalida("Não há reposição ao erário nesta declaração.")
+    sincronizar_etapa(reposicao)
+    return declaracao, reposicao
+
+
+@gp_required
+@require_POST
+def notificar_reposicao(request, pk):
+    try:
+        _declaracao, reposicao = _reposicao_da_declaracao(request, pk)
+        notificar(reposicao, request.user)
+        messages.success(
+            request,
+            f"Servidor notificado. Prazo de manifestação até {reposicao.prazo_manifestacao:%d/%m/%Y}.",
+        )
+    except ValidacaoInvalida as exc:
+        messages.error(request, str(exc))
+    return redirect("validacao:detalhe", pk=pk)
+
+
+@gp_required
+@require_POST
+def homologar_reposicao(request, pk):
+    try:
+        _declaracao, reposicao = _reposicao_da_declaracao(request, pk)
+        homologar(
+            reposicao,
+            request.user,
+            observacao=request.POST.get("observacao_decisao", ""),
+            forma=request.POST.get("forma_pagamento", ""),
+            parcelas=request.POST.get("qtd_parcelas"),
+            sei_processo=request.POST.get("sei_processo", ""),
+        )
+        messages.success(request, "Reposição homologada. A decisão está disponível para impressão.")
+    except ValidacaoInvalida as exc:
+        messages.error(request, str(exc))
+    return redirect("validacao:detalhe", pk=pk)
+
+
+@gp_required
+@require_POST
+def pagamento_reposicao(request, pk):
+    try:
+        _declaracao, reposicao = _reposicao_da_declaracao(request, pk)
+        registrar_pagamento(
+            reposicao,
+            request.user,
+            acao=request.POST.get("acao", ""),
+            competencia=request.POST.get("competencia_lancamento", ""),
+            observacao=request.POST.get("pagamento_obs", ""),
+            valor=request.POST.get("valor_lancamento"),
+            arquivo=request.FILES.get("comprovante"),
+        )
+        if reposicao.etapa == "quitada":
+            messages.success(request, "Reposição marcada como quitada.")
+        else:
+            messages.success(request, "Lançamento registrado. Saldo atual: R$ %s." % reposicao.saldo())
+    except ValidacaoInvalida as exc:
+        messages.error(request, str(exc))
+    return redirect("validacao:detalhe", pk=pk)
+
+
+@gp_required
+@require_POST
+def excluir_lancamento_view(request, pk, lancamento_pk):
+    try:
+        _declaracao, reposicao = _reposicao_da_declaracao(request, pk)
+        lancamento = get_object_or_404(
+            LancamentoReposicao, pk=lancamento_pk, reposicao=reposicao
+        )
+        excluir_lancamento(lancamento)
+        messages.success(request, f"Lançamento excluído. Saldo atual: R$ {reposicao.saldo()}.")
+    except ValidacaoInvalida as exc:
         messages.error(request, str(exc))
     return redirect("validacao:detalhe", pk=pk)

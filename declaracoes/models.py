@@ -93,12 +93,20 @@ class Declaracao(TimeStampedModel):
             return None
         return self.memorias.order_by("-versao").first()
 
+    def obter_reposicao(self):
+        return self.reposicao if hasattr(self, "reposicao") else None
+
     def rotulo_avaliacao(self) -> str:
+        if self.status == "reposicao_quitada":
+            return "Reposição quitada"
         memoria = self.memoria_vigente()
         if not memoria:
             return "—"
         if memoria.aprovado:
             return "Aprovada"
+        reposicao = self.obter_reposicao()
+        if reposicao:
+            return f"Reposição ao erário · {reposicao.rotulo_etapa()}"
         return "Reposição ao erário"
 
     @property

@@ -28,7 +28,13 @@
       <td>{{ u.campus.sigla|default:"—" }}</td>
       <td>{% for t in u.tipos.all %}{{ t.nome }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
       <td>{{ u.is_active|yesno:"Sim,Não" }}</td>
-      <td><a href="{% url 'nucleo:usuario_editar' u.pk %}">Editar</a></td>
+      <td>
+        <a href="{% url 'nucleo:usuario_editar' u.pk %}">Editar</a>
+        {% if u.pk != user.pk %}
+        {% url 'nucleo:usuario_excluir' u.pk as url_excluir %}
+        {% include "nucleo/_excluir.html" with acao=url_excluir rotulo=u.siape %}
+        {% endif %}
+      </td>
     </tr>
     {% empty %}
     <tr><td colspan="6">Nenhum usuário encontrado.</td></tr>

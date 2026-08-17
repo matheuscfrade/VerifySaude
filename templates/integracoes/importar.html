@@ -2,11 +2,26 @@
 {% block titulo %}Importar{% endblock %}
 {% block conteudo %}
 <h1>Importação da folha</h1>
-<p class="lead">Valores de remuneração e per capita recebido, mês a mês. Usuários entram pelo cadastro ou direto no banco.</p>
+<p class="lead">
+  Remuneração (soma das rúbricas cadastradas) e per capita recebido (82737), mês a mês.
+  A pessoa precisa existir no cadastro (SIAPE, CPF ou nome + nascimento).
+</p>
+<p class="ajuda">
+  {{ qtd_rubricas }} rúbrica(s) ativa(s).
+  <a href="{% url 'nucleo:rubricas' %}">Abrir cadastro de rúbricas</a>.
+</p>
 
 <div class="grade-atalhos">
   <article class="atalho">
-    <h2>Folha / per capita recebido</h2>
+    <h2>Planilhas oficiais SIAPE</h2>
+    <p>
+      Envie um ou mais XLSX: ficha financeira de servidores/pensionistas e/ou
+      per capita. O sistema reconhece o layout. Importe primeiro o per capita
+      (tem CPF) e depois a ficha, ou os quatro de uma vez.
+    </p>
+  </article>
+  <article class="atalho">
+    <h2>Modelo simples</h2>
     <p>Colunas: siape, competencia (AAAA-MM), remuneracao, per_capita_recebido, nome.</p>
     <a href="{% url 'integracoes:modelo_folha' %}">Baixar modelo</a>
   </article>
@@ -14,15 +29,15 @@
 
 <form method="post" enctype="multipart/form-data" class="cartao-form">
   {% csrf_token %}
-  <label class="rotulo">Arquivo XLSX
-    <input type="file" name="arquivo" class="campo" accept=".xlsx" required>
+  <label class="rotulo">Arquivo(s) XLSX
+    <input type="file" name="arquivo" class="campo" accept=".xlsx" multiple required>
   </label>
   <button class="botao-primario">Importar</button>
 </form>
 
 <h2 class="secao">Últimos lotes</h2>
 <table class="tabela">
-  <thead><tr><th>Quando</th><th>Tipo</th><th>Arquivo</th><th>Ok</th><th>Erros</th></tr></thead>
+  <thead><tr><th>Quando</th><th>Tipo</th><th>Arquivo</th><th>Ok</th><th>Erros</th><th></th></tr></thead>
   <tbody>
     {% for lote in lotes %}
     <tr>
@@ -38,10 +53,54 @@
         </details>
         {% endif %}
       </td>
+      <td>
+        {% url 'integracoes:lote_excluir' lote.pk as url_excluir %}
+        {% include "nucleo/_excluir.html" with acao=url_excluir rotulo=lote.arquivo_nome %}
+      </td>
     </tr>
     {% empty %}
-    <tr><td colspan="5">Nenhum lote ainda.</td></tr>
+    <tr><td colspan="6">Nenhum lote ainda.</td></tr>
     {% endfor %}
   </tbody>
 </table>
+
+<h2 class="secao">Linhas importadas ({{ total_folha }})</h2>
+<form method="get" class="linha-form">
+  <input class="campo" name="q" value="{{ busca_folha }}" placeholder="SIAPE ou nome">
+  <button class="botao-secundario">Filtrar</button>
+</form>
+{% if user.eh_administrador %}
+<form method="post" action="{% url 'integracoes:folha_excluir_siape' %}" class="linha-form" onsubmit="return confirm('Excluir toda a folha deste SIAPE?');">
+  {% csrf_token %}
+  <input class="campo" name="siape" placeholder="SIAPE" required>
+  <button class="link-acao">Excluir folha do SIAPE</button>
+</form>
+{% endif %}
+<table class="tabela">
+  <thead>
+    <tr><th>SIAPE</th><th>Nome</th><th>Competência</th><th>Remuneração</th><th>Per capita recebido</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for linha in pagina_folha %}
+    <tr>
+      <td>{{ linha.siape }}</td>
+      <td>{{ linha.nome|default:"—" }}</td>
+      <td>{{ linha.competencia|date:"m/Y" }}</td>
+      <td>R$ {{ linha.remuneracao }}</td>
+      <td>R$ {{ linha.per_capita_recebido }}</td>
+      <td>
+        {% url 'integracoes:folha_excluir' linha.pk as url_excluir %}
+        {% include "nucleo/_excluir.html" with acao=url_excluir rotulo=linha.siape %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">Nenhuma linha de folha importada.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<div class="paginacao">
+  {% if pagina_folha.has_previous %}<a href="?page={{ pagina_folha.previous_page_number }}&q={{ busca_folha }}">Anterior</a>{% endif %}
+  Página {{ pagina_folha.number }} de {{ pagina_folha.paginator.num_pages }}
+  {% if pagina_folha.has_next %}<a href="?page={{ pagina_folha.next_page_number }}&q={{ busca_folha }}">Próxima</a>{% endif %}
+</div>
 {% endblock %}

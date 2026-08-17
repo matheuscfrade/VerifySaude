@@ -12,9 +12,9 @@ from calculo.engine import (
     calcular,
 )
 from calculo.models import MemoriaCalculo, TabelaPerCapita, ValorFolhaImportado
-from calculo.tabelas_oficiais import TABELA_MGI_2829_2024, TABELA_MPOG_8_2016
 from declaracoes.models import Declaracao
 from declaracoes.regras import dependente_entra_no_calculo
+from validacao.reposicao import abrir_reposicao, invalidar_reposicao
 from validacao.services import ValidacaoInvalida
 
 
@@ -45,7 +45,11 @@ def tabelas_vigentes() -> list[TabelaVigente]:
                     faixas=faixas,
                 )
             )
-    return tabelas or [TABELA_MPOG_8_2016, TABELA_MGI_2829_2024]
+    if not tabelas:
+        raise CalculoInvalido(
+            "Não há tabela per capita cadastrada. Importe ou cadastre uma tabela vigente."
+        )
+    return tabelas
 
 
 def _folha_do_servidor(siape: str, ano: int) -> dict[int, ValorFolhaImportado]:
@@ -150,8 +154,12 @@ def emitir_parecer(declaracao: Declaracao) -> MemoriaCalculo:
         raise CalculoInvalido("Calcule a memória antes de emitir o parecer.")
     if memoria.valor_a_ressarcir < 0:
         declaracao.status = "ressarcimento_pendente"
+        declaracao.parecer_em = timezone.now()
+        declaracao.save(update_fields=["status", "parecer_em", "atualizado_em"])
+        abrir_reposicao(declaracao)
     else:
         declaracao.status = "concluida"
-    declaracao.parecer_em = timezone.now()
-    declaracao.save(update_fields=["status", "parecer_em", "atualizado_em"])
+        declaracao.parecer_em = timezone.now()
+        declaracao.save(update_fields=["status", "parecer_em", "atualizado_em"])
+        invalidar_reposicao(declaracao)
     return memoria

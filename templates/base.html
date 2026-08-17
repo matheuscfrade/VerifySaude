@@ -12,7 +12,7 @@
   <header class="barra-topo">
     <div class="barra-topo__marca">
       <a href="{% if user.is_authenticated %}{% url 'declaracoes:minha' %}{% else %}{% url 'contas:login' %}{% endif %}" class="marca-link">
-      <img src="{% static 'img/ifmg-logo.svg' %}" alt="IFMG" class="logo-ifmg">
+      <img src="{% static 'img/ifmg-simples-branca.png' %}?v=oficial" alt="Instituto Federal de Minas Gerais" class="logo-ifmg" width="173" height="48">
       <div>
         <strong>{{ sistema_nome }}</strong>
         <span>Instituto Federal de Minas Gerais</span>
@@ -38,7 +38,7 @@
       <nav>
         <a href="{% url 'declaracoes:minha' %}" class="{% if request.resolver_match.app_name == 'declaracoes' %}ativo{% endif %}">Minhas declarações</a>
         {% if user.eh_gp %}
-        <a href="{% url 'validacao:fila' %}" class="{% if request.resolver_match.url_name == 'fila' or request.resolver_match.url_name == 'detalhe' %}ativo{% endif %}">Fila GP</a>
+        <a href="{% url 'validacao:fila' %}" class="{% if request.resolver_match.url_name == 'fila' or request.resolver_match.url_name == 'detalhe' %}ativo{% endif %}">Fila Gestão de Pessoas</a>
         <a href="{% url 'validacao:painel' %}" class="{% if request.resolver_match.url_name == 'painel' %}ativo{% endif %}">Acompanhamento</a>
         {% endif %}
         {% if user.pode_gerir_cadastros %}
@@ -47,13 +47,17 @@
         <a href="{% url 'nucleo:tipos' %}" class="{% if 'tipo' in request.resolver_match.url_name %}ativo{% endif %}">Tipos de usuário</a>
         <a href="{% url 'nucleo:usuarios' %}" class="{% if 'usuario' in request.resolver_match.url_name %}ativo{% endif %}">Usuários</a>
         <a href="{% url 'nucleo:tabelas' %}" class="{% if 'tabela' in request.resolver_match.url_name %}ativo{% endif %}">Tabela per capita</a>
+        <a href="{% url 'nucleo:rubricas' %}" class="{% if 'rubrica' in request.resolver_match.url_name %}ativo{% endif %}">Rúbricas da folha</a>
         {% if user.eh_administrador %}
         <a href="{% url 'nucleo:exercicios' %}" class="{% if 'exercicio' in request.resolver_match.url_name %}ativo{% endif %}">Exercícios</a>
         <a href="{% url 'integracoes:importar' %}" class="{% if request.resolver_match.app_name == 'integracoes' %}ativo{% endif %}">Importar folha</a>
         {% endif %}
         {% endif %}
       </nav>
-      <p class="menu-lateral__exercicio">Exercício {{ exercicio_corrente }}</p>
+      <footer class="menu-lateral__rodape">
+        <p>Developed by Matheus Costa Frade</p>
+        <p>Versão {{ sistema_versao }}</p>
+      </footer>
     </aside>
     {% endif %}
 

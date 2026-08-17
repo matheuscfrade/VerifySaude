@@ -6,5 +6,6 @@ def institucional(request):
     return {
         "sistema_nome": "VerifySaúde",
         "sistema_orgao": "IFMG",
+        "sistema_versao": "1.0.0",
         "exercicio_corrente": atual.ano if atual else "—",
     }

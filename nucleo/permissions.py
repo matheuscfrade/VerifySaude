@@ -3,6 +3,16 @@ from functools import wraps
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db.models.deletion import ProtectedError
+
+
+def tentar_excluir(obj) -> str | None:
+    """Apaga o objeto. Devolve mensagem se houver vínculo protegido."""
+    try:
+        obj.delete()
+    except ProtectedError:
+        return "Não é possível excluir: há registros vinculados a este cadastro."
+    return None
 
 
 def gp_required(view):

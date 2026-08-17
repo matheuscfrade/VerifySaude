@@ -1,0 +1,79 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <title>Decisão · {{ declaracao.servidor.siape }}</title>
+  <link rel="stylesheet" href="{% static 'css/suap-ifmg.css' %}">
+</head>
+<body class="impressao">
+  <header class="cabecalho-doc">
+    <img src="{% static 'img/ifmg-simples.png' %}?v=oficial" alt="Instituto Federal de Minas Gerais" class="logo-ifmg" width="231" height="64">
+    <div>
+      <strong>Instituto Federal de Minas Gerais</strong>
+      <p>Gestão de Pessoas · {{ declaracao.campus }}</p>
+    </div>
+  </header>
+
+  <h1>Decisão — reposição ao erário</h1>
+  <p>Exercício {{ declaracao.exercicio.ano }} · Auxílio saúde suplementar</p>
+  <p>
+    Interessado(a): <strong>{{ declaracao.servidor.nome_exibicao }}</strong>
+    · SIAPE {{ declaracao.servidor.siape }}
+    · {{ declaracao.campus }}
+  </p>
+  {% if reposicao.sei_processo %}
+  <p>Processo SEI: {{ reposicao.sei_processo }}</p>
+  {% endif %}
+
+  <h2>Relatório sintético</h2>
+  <p>
+    A Nota Técnica concluiu pela reposição ao erário de
+    <strong>R$ {{ memoria.valor_a_devolver }}</strong>, conforme memória de cálculo.
+  </p>
+  {% if reposicao.tipo_manifestacao %}
+  <p>
+    O(a) interessado(a) apresentou manifestação em {{ reposicao.manifestado_em|date:"d/m/Y" }}
+    ({{ reposicao.get_tipo_manifestacao_display }}).
+  </p>
+  {% else %}
+  <p>
+    Decorrido o prazo de manifestação ({{ reposicao.prazo_manifestacao|date:"d/m/Y"|default:"—" }})
+    sem resposta, a homologação segue com a forma de pagamento registrada pela Gestão de Pessoas.
+  </p>
+  {% endif %}
+
+  <h2>Conclusão</h2>
+  <p>
+    <strong>Homologo</strong> a reposição ao erário no valor de
+    <strong>R$ {{ memoria.valor_a_devolver }}</strong>.
+  </p>
+  <p>
+    Forma de pagamento: <strong>{{ reposicao.get_forma_pagamento_display }}</strong>
+    {% if reposicao.qtd_parcelas %} ({{ reposicao.qtd_parcelas }} parcelas){% endif %}.
+  </p>
+  {% if reposicao.forma_pagamento == "gru" %}
+  <p>
+    O pagamento deverá ocorrer por GRU, em parcela única, operacionalizada fora deste sistema.
+    A Gestão de Pessoas registrará a orientação e a quitação no acompanhamento da declaração.
+  </p>
+  {% else %}
+  <p>
+    O desconto deverá ser lançado em folha de pagamento no SIAPE. A Gestão de Pessoas
+    registrará a competência do lançamento neste sistema.
+  </p>
+  {% endif %}
+  {% if reposicao.observacao_decisao %}
+  <p>Observações: {{ reposicao.observacao_decisao }}</p>
+  {% endif %}
+
+  <p>Homologada em {{ reposicao.homologada_em|date:"d/m/Y"|default:"—" }}{% if reposicao.homologada_por %} por {{ reposicao.homologada_por.nome_exibicao }}{% endif %}.</p>
+  <p class="no-print">
+    <button onclick="window.print()">Imprimir / salvar PDF</button>
+    ·
+    <a href="{% url 'relatorios:nota_tecnica' declaracao.pk %}">Abrir nota técnica</a>
+    ·
+    <a href="{% url 'relatorios:memoria' declaracao.pk %}">Abrir memória de cálculo</a>
+  </p>
+</body>
+</html>

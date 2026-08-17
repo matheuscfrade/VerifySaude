@@ -31,7 +31,13 @@
       <td>{{ t.gerencia_cadastros|yesno:"Sim,Não" }}</td>
       <td>{{ t.gerencia_usuarios|yesno:"Sim,Não" }}</td>
       <td>{{ t.ativo|yesno:"Sim,Não" }}</td>
-      <td><a href="{% url 'nucleo:tipo_editar' t.pk %}">Editar</a></td>
+      <td>
+        <a href="{% url 'nucleo:tipo_editar' t.pk %}">Editar</a>
+        {% if not t.sistema %}
+        {% url 'nucleo:tipo_excluir' t.pk as url_excluir %}
+        {% include "nucleo/_excluir.html" with acao=url_excluir rotulo=t.nome %}
+        {% endif %}
+      </td>
     </tr>
     {% empty %}
     <tr><td colspan="9">Nenhum tipo cadastrado.</td></tr>

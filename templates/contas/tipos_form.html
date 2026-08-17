@@ -16,4 +16,8 @@
   <label class="check">{{ form.ativo }} Ativo</label>
   <div class="acoes"><button class="botao-primario">Salvar</button></div>
 </form>
+{% if tipo and not tipo.sistema %}
+{% url 'nucleo:tipo_excluir' tipo.pk as url_excluir %}
+{% include "nucleo/_excluir.html" with acao=url_excluir rotulo=tipo.nome %}
+{% endif %}
 {% endblock %}

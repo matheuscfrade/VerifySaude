@@ -58,8 +58,24 @@ def parecer(request, pk):
     tipo = "aprovado"
     if memoria and memoria.valor_a_ressarcir < 0:
         tipo = "reposicao"
+    reposicao = declaracao.obter_reposicao()
+    template = "relatorios/nota_tecnica.html" if tipo == "reposicao" else "relatorios/parecer.html"
     return render(
         request,
-        "relatorios/parecer.html",
-        {"declaracao": declaracao, "memoria": memoria, "tipo": tipo},
+        template,
+        {"declaracao": declaracao, "memoria": memoria, "tipo": tipo, "reposicao": reposicao},
+    )
+
+
+@login_required
+def decisao(request, pk):
+    declaracao = _dec(request, pk)
+    memoria = _memoria_para(request, declaracao)
+    reposicao = declaracao.obter_reposicao()
+    if reposicao is None or reposicao.etapa not in {"homologada", "quitada"}:
+        raise Http404("Decisão ainda não homologada.")
+    return render(
+        request,
+        "relatorios/decisao.html",
+        {"declaracao": declaracao, "memoria": memoria, "reposicao": reposicao},
     )

@@ -1,10 +1,11 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from nucleo.forms import CampusForm, SetorForm
 from nucleo.models import Campus, Setor
-from nucleo.permissions import cadastro_required
+from nucleo.permissions import admin_required, cadastro_required, tentar_excluir
 
 
 @login_required
@@ -40,6 +41,18 @@ def editar_campus(request, pk=None):
         messages.success(request, "Campus salvo.")
         return redirect("nucleo:campi")
     return render(request, "nucleo/campi_form.html", {"form": form, "campus": campus})
+
+
+@admin_required
+@require_POST
+def excluir_campus(request, pk):
+    campus = get_object_or_404(Campus, pk=pk)
+    erro = tentar_excluir(campus)
+    if erro:
+        messages.error(request, f"Campus {campus.sigla}: {erro}")
+        return redirect("nucleo:campus_editar", pk=pk)
+    messages.success(request, f"Campus {campus.sigla} excluído.")
+    return redirect("nucleo:campi")
 
 
 @cadastro_required

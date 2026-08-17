@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Rúbrica{% endblock %}
+{% block conteudo %}
+<p><a href="{% url 'nucleo:rubricas' %}">← Rúbricas da folha</a></p>
+<h1>{% if rubrica %}Editar {{ rubrica.codigo }}{% else %}Nova rúbrica{% endif %}</h1>
+<form method="post" class="cartao-form">
+  {% csrf_token %}
+  <label class="rotulo">Código SIAPE {{ form.codigo }}</label>
+  <label class="rotulo">Nome {{ form.nome }}</label>
+  <label class="rotulo">Papel {{ form.papel }}</label>
+  <label class="check">{{ form.ativo }} Ativa no cálculo / importação</label>
+  <div class="acoes"><button class="botao-primario">Salvar</button></div>
+</form>
+{% if rubrica %}
+{% url 'nucleo:rubrica_excluir' rubrica.pk as url_excluir %}
+{% include "nucleo/_excluir.html" with acao=url_excluir rotulo=rubrica.codigo %}
+{% endif %}
+{% endblock %}

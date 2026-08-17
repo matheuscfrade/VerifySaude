@@ -76,3 +76,11 @@ class MemoriaCalculo(TimeStampedModel):
     @property
     def aprovado(self) -> bool:
         return self.valor_a_ressarcir >= 0
+
+    @property
+    def valor_a_devolver(self):
+        from decimal import Decimal
+
+        if self.valor_a_ressarcir < 0:
+            return -self.valor_a_ressarcir
+        return Decimal("0.00")

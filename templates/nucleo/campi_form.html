@@ -10,4 +10,8 @@
   <label class="check">{{ form.ativo }} Ativo</label>
   <div class="acoes"><button class="botao-primario">Salvar</button></div>
 </form>
+{% if campus %}
+{% url 'nucleo:campus_excluir' campus.pk as url_excluir %}
+{% include "nucleo/_excluir.html" with acao=url_excluir rotulo=campus.sigla %}
+{% endif %}
 {% endblock %}

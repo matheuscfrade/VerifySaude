@@ -22,4 +22,8 @@
   <label class="check">{{ form.is_active }} Ativo</label>
   <div class="acoes"><button class="botao-primario">Salvar</button></div>
 </form>
+{% if usuario_obj and usuario_obj.pk != user.pk %}
+{% url 'nucleo:usuario_excluir' usuario_obj.pk as url_excluir %}
+{% include "nucleo/_excluir.html" with acao=url_excluir rotulo=usuario_obj.siape %}
+{% endif %}
 {% endblock %}

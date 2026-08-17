@@ -74,8 +74,16 @@ html, body {
 }
 
 .logo-ifmg {
-  width: 40px;
-  height: 40px;
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  object-position: left center;
+  flex: 0 0 auto;
+  display: block;
+}
+.cabecalho-doc .logo-ifmg {
+  height: 64px;
+  width: auto;
 }
 
 .barra-topo__usuario {
@@ -103,23 +111,34 @@ html, body {
 
 .envoltorio {
   display: flex;
-  min-height: calc(100vh - 64px);
+  min-height: calc(100vh - 71px);
 }
 
 .menu-lateral {
   width: 220px;
   background: #123528;
   color: #e8f4ee;
-  padding: 16px 0;
+  padding: 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  position: sticky;
+  top: 0;
+  min-height: calc(100vh - 71px);
+  max-height: calc(100vh - 71px);
 }
 
-.menu-lateral__rotulo,
-.menu-lateral__exercicio {
+.menu-lateral__rotulo {
   margin: 0 16px 8px;
   font-size: 0.7rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ifmg-ouro);
+}
+
+.menu-lateral nav {
+  flex: 1 1 auto;
+  overflow-y: auto;
 }
 
 .menu-lateral nav a {
@@ -136,8 +155,25 @@ html, body {
   border-left-color: var(--ifmg-ouro);
 }
 
-.menu-lateral__exercicio {
-  margin-top: 24px;
+.menu-lateral__rodape {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding: 10px 12px 14px;
+  border-top: 1px solid #1e4a38;
+  font-size: 0.58rem;
+  line-height: 1.35;
+  color: #8aa396;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: center;
+}
+.menu-lateral__rodape p {
+  margin: 0;
+}
+.menu-lateral__rodape p:last-child {
+  margin-top: 2px;
+  color: #c5a35a;
+  font-size: 0.55rem;
 }
 
 .conteudo {
@@ -374,9 +410,13 @@ body.login .envoltorio {
 .badge--rascunho { background: #e6ebe8; }
 .badge--submetida, .badge--em_conferencia { background: #d7e8f5; }
 .badge--devolvida { background: #f5d7d7; }
-.badge--conferida, .badge--calculada, .badge--parecer_emitido { background: #d7efe3; }
-.badge--concluida { background: #b7dfc8; }
-.badge--ressarcimento_pendente { background: #f5e4c8; }
+.badge--conferida, .badge--calculada { background: #d7efe3; }
+.badge--concluida, .badge--reposicao_quitada, .badge--quitada { background: #b7dfc8; }
+.badge--ressarcimento_pendente,
+.badge--pendente_notificacao,
+.badge--aguardando_manifestacao,
+.badge--prazo_esgotado { background: #f5e4c8; }
+.badge--manifestacao_recebida, .badge--homologada { background: #f5e4c8; }
 
 .legenda-situacao {
   margin-top: 28px;
@@ -451,7 +491,15 @@ body.impressao { background: #fff; padding: 24px; }
 .ano-box { margin-left: auto; background: var(--ifmg-verde); color: #fff; padding: 8px 12px; text-align: center; }
 .total-erario { font-size: 1.1rem; }
 .tabela--doc { font-size: 0.8rem; }
-@media print { .no-print { display: none; } }
+@media print {
+  .no-print { display: none; }
+  .cabecalho-doc .logo-ifmg {
+    height: 16mm;
+    width: auto;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
 
 .pagina-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 8px; }
 .eyebrow { margin: 0 0 4px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ifmg-ouro); font-weight: 700; }

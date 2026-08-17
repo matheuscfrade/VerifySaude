@@ -3,16 +3,35 @@
 {% block conteudo %}
 <h1>Tabelas per capita</h1>
 <p class="lead">
-  Valores oficiais por faixa de idade e remuneração, com vigência.
-  O cálculo usa a tabela vigente em cada mês.
+  Faixas de idade e remuneração com vigência. O cálculo usa a tabela vigente em cada mês.
+  Importe a portaria em XLSX — os valores não ficam fixos no código.
 </p>
 <div class="acoes">
   <a class="botao-primario" href="{% url 'nucleo:tabela_nova' %}">Nova tabela</a>
-  <form method="post" action="{% url 'nucleo:tabelas_oficiais' %}">
-    {% csrf_token %}
-    <button class="botao-secundario">Carregar tabelas oficiais</button>
-  </form>
+  <a class="botao-secundario" href="{% url 'nucleo:tabela_modelo' %}">Baixar modelo XLSX</a>
 </div>
+
+<form method="post" action="{% url 'nucleo:tabela_importar' %}" enctype="multipart/form-data" class="cartao-form">
+  {% csrf_token %}
+  <h2>Importar planilha</h2>
+  <p class="ajuda">
+    Aba <strong>dados</strong>: fundamento_legal, vigencia_inicio, vigencia_fim.
+    Aba <strong>faixas</strong>: idade_min, idade_max, remuneracao_min, remuneracao_max (vazio = ou mais), valor.
+    Se o mesmo fundamento e início já existirem, as faixas são substituídas.
+  </p>
+  <label class="rotulo">Fundamento legal (opcional se vier na planilha)
+    {{ form_importar.fundamento_legal }}
+  </label>
+  <div class="grade-form">
+    <label class="rotulo">Início da vigência {{ form_importar.vigencia_inicio }}</label>
+    <label class="rotulo">Fim da vigência {{ form_importar.vigencia_fim }}</label>
+  </div>
+  <label class="rotulo">Arquivo XLSX {{ form_importar.arquivo }}</label>
+  <div class="acoes">
+    <button class="botao-primario">Importar tabela</button>
+  </div>
+</form>
+
 <table class="tabela">
   <thead>
     <tr><th>Fundamento legal</th><th>Vigência</th><th>Faixas</th><th></th></tr>
@@ -26,10 +45,16 @@
         — {% if t.vigencia_fim %}{{ t.vigencia_fim|date:"d/m/Y" }}{% else %}atual{% endif %}
       </td>
       <td>{{ t.faixas.count }}</td>
-      <td><a href="{% url 'nucleo:tabela_editar' t.pk %}">Abrir</a></td>
+      <td>
+        <a href="{% url 'nucleo:tabela_editar' t.pk %}">Abrir</a>
+        ·
+        <a href="{% url 'nucleo:tabela_exportar' t.pk %}">Exportar</a>
+        {% url 'nucleo:tabela_excluir' t.pk as url_excluir %}
+        {% include "nucleo/_excluir.html" with acao=url_excluir rotulo=t.fundamento_legal %}
+      </td>
     </tr>
     {% empty %}
-    <tr><td colspan="4">Nenhuma tabela. Use “Carregar tabelas oficiais” ou cadastre uma nova.</td></tr>
+    <tr><td colspan="4">Nenhuma tabela. Importe um XLSX ou cadastre uma nova.</td></tr>
     {% endfor %}
   </tbody>
 </table>

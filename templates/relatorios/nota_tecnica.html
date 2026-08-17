@@ -1,0 +1,77 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <title>Nota técnica · {{ declaracao.servidor.siape }}</title>
+  <link rel="stylesheet" href="{% static 'css/suap-ifmg.css' %}">
+</head>
+<body class="impressao">
+  <header class="cabecalho-doc">
+    <img src="{% static 'img/ifmg-simples.png' %}?v=oficial" alt="Instituto Federal de Minas Gerais" class="logo-ifmg" width="231" height="64">
+    <div>
+      <strong>Instituto Federal de Minas Gerais</strong>
+      <p>Gestão de Pessoas · {{ declaracao.campus }}</p>
+    </div>
+  </header>
+
+  <h1>Nota técnica — reposição ao erário</h1>
+  <p>Exercício {{ declaracao.exercicio.ano }} · Auxílio saúde suplementar</p>
+  <p>
+    Interessado(a): <strong>{{ declaracao.servidor.nome_exibicao }}</strong>
+    · SIAPE {{ declaracao.servidor.siape }}
+    · {{ declaracao.campus }}
+  </p>
+  {% if reposicao and reposicao.sei_processo %}
+  <p>Processo SEI: {{ reposicao.sei_processo }}</p>
+  {% endif %}
+
+  <h2>1. Do fundamento legal</h2>
+  <p>
+    A assistência à saúde do servidor público federal, ativo ou inativo, e de seus dependentes
+    é direito fixado pelo art. 230 da Lei nº 8.112/90. O IFMG concede o auxílio na modalidade
+    de caráter indenizatório nos termos da Instrução Normativa GABIN/MGI nº 496, de 21 de novembro de 2025.
+  </p>
+  <p>
+    O § 2º do art. 9º da referida Instrução Normativa estabelece que o valor de custeio parcial
+    da assistência suplementar à saúde é limitado ao valor do plano da pessoa beneficiária,
+    na hipótese de o segundo ser inferior ao primeiro.
+  </p>
+  <p>
+    Os valores per capita observam a Portaria MGI nº 2.829, de 29 de abril de 2024,
+    aplicados na memória de cálculo anexa.
+  </p>
+
+  <h2>2. Conclusão</h2>
+  <p>
+    A conferência da declaração e a memória de cálculo apontam recebimento a maior do auxílio,
+    no valor de <strong>R$ {{ memoria.valor_a_devolver }}</strong>, a ser restituído ao erário.
+  </p>
+  <p>
+    Esta nota técnica conclui pela necessidade de reposição ao erário. O(a) interessado(a)
+    será notificado(a) para apresentar manifestação prévia no prazo de
+    <strong>15 (quinze) dias consecutivos</strong>, podendo:
+  </p>
+  <ul>
+    <li>aceitar a reposição, com desconto em folha à vista ou parcelado (cada parcela não inferior a 10% da remuneração, provento ou pensão);</li>
+    <li>aceitar a reposição via GRU, em parcela única, no prazo de 30 dias, na hipótese de ausência de vínculo;</li>
+    <li>apresentar contestação, por escrito.</li>
+  </ul>
+  <p>
+    Decorrido o prazo, com ou sem manifestação, a Gestão de Pessoas homologará a reposição
+    e registrará a forma de pagamento. O desconto em folha e a GRU são operacionalizados fora deste sistema;
+    o acompanhamento das etapas fica registrado no VerifySaúde.
+  </p>
+
+  {% if declaracao.observacao_parecer %}
+  <p>Observações: {{ declaracao.observacao_parecer }}</p>
+  {% endif %}
+
+  <p>Emitida em {{ declaracao.parecer_em|date:"d/m/Y"|default:"—" }}.</p>
+  <p class="no-print">
+    <button onclick="window.print()">Imprimir / salvar PDF</button>
+    ·
+    <a href="{% url 'relatorios:memoria' declaracao.pk %}">Abrir memória de cálculo</a>
+  </p>
+</body>
+</html>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block titulo %}Fila GP{% endblock %}
+{% block titulo %}Fila Gestão de Pessoas{% endblock %}
 {% block conteudo %}
 <h1>Fila de conferência · exercício {{ exercicio_corrente }}</h1>
 <p class="lead">{{ total }} declaração(ões) neste filtro.</p>
@@ -22,7 +22,8 @@
   <a href="?status=em_conferencia&campus={{ campus_atual.pk|default:'todos' }}">Em conferência</a> ·
   <a href="?status=devolvida&campus={{ campus_atual.pk|default:'todos' }}">Devolvidas</a> ·
   <a href="?status=conferida&campus={{ campus_atual.pk|default:'todos' }}">Conferidas</a> ·
-  <a href="?status=ressarcimento_pendente&campus={{ campus_atual.pk|default:'todos' }}">Reposição</a>
+  <a href="?status=ressarcimento_pendente&campus={{ campus_atual.pk|default:'todos' }}">Reposição</a> ·
+  <a href="?status=reposicao_quitada&campus={{ campus_atual.pk|default:'todos' }}">Reposição quitada</a>
 </p>
 <table class="tabela">
   <thead>
@@ -35,7 +36,11 @@
       <td>{{ d.servidor.nome_exibicao }}</td>
       <td>{{ d.campus.sigla }}</td>
       <td><span class="badge badge--{{ d.status }}">{{ d.get_status_display }}</span></td>
-      <td><a href="{% url 'validacao:detalhe' d.pk %}">Abrir</a></td>
+      <td>
+        <a href="{% url 'validacao:detalhe' d.pk %}">Abrir</a>
+        {% url 'validacao:excluir' d.pk as url_excluir %}
+        {% include "nucleo/_excluir.html" with acao=url_excluir rotulo=d.servidor.siape %}
+      </td>
     </tr>
     {% empty %}
     <tr><td colspan="5">Nenhuma declaração neste filtro.</td></tr>

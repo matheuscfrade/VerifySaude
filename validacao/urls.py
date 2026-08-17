@@ -14,4 +14,13 @@ urlpatterns = [
     path("<int:pk>/devolver/", views.devolver_view, name="devolver"),
     path("<int:pk>/calcular/", views.calcular_view, name="calcular"),
     path("<int:pk>/emitir/", views.emitir_view, name="emitir"),
+    path("<int:pk>/excluir/", views.excluir_declaracao, name="excluir"),
+    path("<int:pk>/reposicao/notificar/", views.notificar_reposicao, name="reposicao_notificar"),
+    path("<int:pk>/reposicao/homologar/", views.homologar_reposicao, name="reposicao_homologar"),
+    path("<int:pk>/reposicao/pagamento/", views.pagamento_reposicao, name="reposicao_pagamento"),
+    path(
+        "<int:pk>/reposicao/lancamento/<int:lancamento_pk>/excluir/",
+        views.excluir_lancamento_view,
+        name="reposicao_lancamento_excluir",
+    ),
 ]

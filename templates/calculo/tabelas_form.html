@@ -39,6 +39,13 @@
   </table>
   <div class="acoes">
     <button class="botao-primario">Salvar</button>
+    {% if tabela.pk %}
+    <a class="botao-secundario" href="{% url 'nucleo:tabela_exportar' tabela.pk %}">Exportar XLSX</a>
+    {% endif %}
   </div>
 </form>
+{% if tabela.pk %}
+{% url 'nucleo:tabela_excluir' tabela.pk as url_excluir %}
+{% include "nucleo/_excluir.html" with acao=url_excluir rotulo=tabela.fundamento_legal %}
+{% endif %}
 {% endblock %}

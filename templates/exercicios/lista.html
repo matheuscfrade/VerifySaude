@@ -3,7 +3,7 @@
 {% block conteudo %}
 <h1>Exercícios</h1>
 <p class="lead">
-  O administrador abre o período de comprovação. Só o exercício aberto vale para novas declarações, fila da GP e cálculos.
+  O administrador abre o período de comprovação. Só o exercício aberto vale para novas declarações, fila da Gestão de Pessoas e cálculos.
   O ano sugerido ao cadastrar é o ano civil menos um (em 2027, o exercício típico é 2026).
 </p>
 <div class="acoes">
@@ -21,6 +21,8 @@
       <td>{% if e.prazo_submissao %}{{ e.prazo_submissao|date:"d/m/Y" }}{% else %}—{% endif %}</td>
       <td>
         <a href="{% url 'nucleo:exercicio_editar' e.pk %}">Editar</a>
+        {% url 'nucleo:exercicio_excluir' e.pk as url_excluir %}
+        {% include "nucleo/_excluir.html" with acao=url_excluir rotulo=e.ano %}
         {% if e.aberto %}
         <form method="post" action="{% url 'nucleo:exercicio_fechar' e.pk %}" class="inline">
           {% csrf_token %}

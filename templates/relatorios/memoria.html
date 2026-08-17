@@ -8,7 +8,7 @@
 </head>
 <body class="impressao">
   <header class="cabecalho-doc">
-    <img src="{% static 'img/ifmg-logo.svg' %}" alt="IFMG" class="logo-ifmg">
+    <img src="{% static 'img/ifmg-simples.png' %}?v=oficial" alt="Instituto Federal de Minas Gerais" class="logo-ifmg" width="231" height="64">
     <div>
       <strong>Instituto Federal de Minas Gerais</strong>
       <p>Quitação de Plano de Saúde — Cálculo de Acertos Financeiros</p>
@@ -53,7 +53,7 @@
       {% endfor %}
     </tbody>
   </table>
-  <p class="total-erario">Valor a ressarcir ao erário: <strong>R$ {{ memoria.valor_a_ressarcir }}</strong></p>
+  <p class="total-erario">Valor a devolver ao erário: <strong>R$ {{ memoria.valor_a_devolver }}</strong></p>
   {% if memoria.usou_tabelado_como_recebido %}
   <p class="ajuda">Premissa: valores recebidos da folha ausentes; utilizou-se o per capita tabelado.</p>
   {% endif %}

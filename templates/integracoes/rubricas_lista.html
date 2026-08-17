@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}Rúbricas da folha{% endblock %}
+{% block conteudo %}
+<h1>Rúbricas da folha</h1>
+<p class="lead">
+  Quais códigos SIAPE entram no cálculo. Remuneratórias somam a renda da faixa per capita;
+  a rúbrica de per capita é o valor recebido (82737).
+</p>
+<p class="ajuda">{{ qtd_remuneratorias }} remuneratória(s) ativa(s) · {{ qtd_per_capita }} de per capita recebida.</p>
+<div class="acoes">
+  <a class="botao-primario" href="{% url 'nucleo:rubrica_nova' %}">Nova rúbrica</a>
+  <form method="post" action="{% url 'nucleo:rubricas_oficiais' %}">
+    {% csrf_token %}
+    <button class="botao-secundario">Carregar lista institucional</button>
+  </form>
+</div>
+<table class="tabela">
+  <thead>
+    <tr><th>Código</th><th>Nome</th><th>Papel</th><th>Ativa</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for r in rubricas %}
+    <tr>
+      <td>{{ r.codigo }}</td>
+      <td>{{ r.nome }}</td>
+      <td>{{ r.get_papel_display }}</td>
+      <td>{{ r.ativo|yesno:"Sim,Não" }}</td>
+      <td>
+        <a href="{% url 'nucleo:rubrica_editar' r.pk %}">Editar</a>
+        {% url 'nucleo:rubrica_excluir' r.pk as url_excluir %}
+        {% include "nucleo/_excluir.html" with acao=url_excluir rotulo=r.codigo %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5">Nenhuma rúbrica. Use “Carregar lista institucional” ou cadastre uma nova.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

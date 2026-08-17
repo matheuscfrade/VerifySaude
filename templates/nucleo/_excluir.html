@@ -1,0 +1,6 @@
+{% if user.eh_administrador %}
+<form method="post" action="{{ acao }}" class="inline" onsubmit="return confirm('Excluir {{ rotulo }}? Esta ação não pode ser desfeita.');">
+  {% csrf_token %}
+  <button class="link-acao">Excluir</button>
+</form>
+{% endif %}

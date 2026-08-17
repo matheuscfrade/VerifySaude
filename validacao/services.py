@@ -63,13 +63,16 @@ def devolver(declaracao: Declaracao, motivo: str) -> Declaracao:
         "em_conferencia",
         "conferida",
         "calculada",
-        "parecer_emitido",
         "concluida",
         "ressarcimento_pendente",
+        "reposicao_quitada",
     }:
         raise ValidacaoInvalida("Esta declaração não pode ser reaberta neste status.")
     if not motivo.strip():
         raise ValidacaoInvalida("Informe o motivo da devolução.")
+    from validacao.reposicao import invalidar_reposicao
+
+    invalidar_reposicao(declaracao)
     declaracao.status = "devolvida"
     declaracao.observacao_devolucao = motivo.strip()
     declaracao.save()

@@ -1,0 +1,153 @@
+<section class="cartao-passo cartao-passo--acoes" id="reposicao">
+  <h2>5. Reposição ao erário</h2>
+  <p class="ajuda">
+    A Nota Técnica já foi gerada com o parecer. Notifique o servidor, aguarde a manifestação
+    (15 dias) ou o fim do prazo, homologue e registre o pagamento. GRU e desconto em folha
+    continuam fora do sistema — aqui só há o controle das etapas.
+  </p>
+
+  <p>
+    <span class="badge badge--{{ reposicao.etapa_efetiva }}">{{ reposicao.rotulo_etapa }}</span>
+    {% if memoria %}
+    · valor a devolver: <strong>R$ {{ memoria.valor_a_devolver }}</strong>
+    {% endif %}
+  </p>
+  <p>
+    <a href="{% url 'relatorios:nota_tecnica' declaracao.pk %}" target="_blank">Abrir nota técnica</a>
+    ·
+    <a href="{% url 'relatorios:memoria' declaracao.pk %}" target="_blank">Abrir memória de cálculo</a>
+    {% if reposicao.etapa == "homologada" or reposicao.etapa == "quitada" %}
+    ·
+    <a href="{% url 'relatorios:decisao' declaracao.pk %}" target="_blank">Abrir decisão</a>
+    {% endif %}
+  </p>
+
+  <dl class="ficha">
+    {% if reposicao.notificado_em %}
+    <div><dt>Notificado em</dt><dd>{{ reposicao.notificado_em|date:"d/m/Y H:i" }}</dd></div>
+    <div><dt>Prazo da manifestação</dt><dd>{{ reposicao.prazo_manifestacao|date:"d/m/Y" }}</dd></div>
+    {% endif %}
+    {% if reposicao.manifestado_em %}
+    <div><dt>Manifestação</dt><dd>{{ reposicao.get_tipo_manifestacao_display }} em {{ reposicao.manifestado_em|date:"d/m/Y H:i" }}</dd></div>
+    {% endif %}
+    {% if reposicao.forma_pagamento %}
+    <div>
+      <dt>Forma de pagamento</dt>
+      <dd>{{ reposicao.get_forma_pagamento_display }}{% if reposicao.qtd_parcelas %} · {{ reposicao.qtd_parcelas }} parcelas{% endif %}</dd>
+    </div>
+    {% endif %}
+    {% if reposicao.homologada_em %}
+    <div><dt>Homologada em</dt><dd>{{ reposicao.homologada_em|date:"d/m/Y H:i" }}</dd></div>
+    {% endif %}
+    {% if reposicao.etapa == "homologada" or reposicao.etapa == "quitada" or reposicao.lancamentos.exists %}
+    <div><dt>Total a devolver</dt><dd>R$ {{ reposicao.total_devolver }}</dd></div>
+    <div><dt>Já lançado</dt><dd>R$ {{ reposicao.total_lancado }}</dd></div>
+    <div><dt>Saldo a lançar</dt><dd><strong>R$ {{ reposicao.saldo }}</strong></dd></div>
+    {% endif %}
+    {% if reposicao.sei_processo %}
+    <div><dt>Processo SEI</dt><dd>{{ reposicao.sei_processo }}</dd></div>
+    {% endif %}
+  </dl>
+
+  {% if reposicao.texto_manifestacao %}
+  <p><strong>Texto da manifestação:</strong> {{ reposicao.texto_manifestacao }}</p>
+  {% endif %}
+
+  {% if reposicao.pode_notificar %}
+  <form method="post" action="{% url 'validacao:reposicao_notificar' declaracao.pk %}" class="acoes">
+    {% csrf_token %}
+    <button class="botao-primario">Notificar servidor</button>
+  </form>
+  {% endif %}
+
+  {% if reposicao.pode_homologar %}
+  <form method="post" action="{% url 'validacao:reposicao_homologar' declaracao.pk %}" class="grade-form" style="max-width: 640px; margin-top: 12px;">
+    {% csrf_token %}
+    {% if reposicao.etapa_efetiva == "prazo_esgotado" %}
+    <p class="ajuda">O prazo encerrou sem manifestação. Informe a forma de pagamento para homologar.</p>
+    {% endif %}
+    <label class="rotulo">Forma de pagamento
+      <select class="campo" name="forma_pagamento">
+        {% for val, rot in formas_pagamento %}
+        <option value="{{ val }}" {% if reposicao.forma_pagamento == val %}selected{% endif %}>{{ rot }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="rotulo">Parcelas (se parcelado)
+      <input class="campo" name="qtd_parcelas" type="number" min="2" value="{{ reposicao.qtd_parcelas|default:'' }}">
+    </label>
+    <label class="rotulo">Processo SEI (opcional)
+      <input class="campo" name="sei_processo" value="{{ reposicao.sei_processo }}" placeholder="23211.000000/2026-00">
+    </label>
+    <label class="rotulo" style="grid-column: 1 / -1;">Observações da decisão
+      <textarea class="campo" name="observacao_decisao" rows="2">{{ reposicao.observacao_decisao }}</textarea>
+    </label>
+    <div class="acoes" style="grid-column: 1 / -1;">
+      <button class="botao-primario">Homologar reposição</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if reposicao.lancamentos.exists %}
+  <h3>Lançamentos</h3>
+  <table class="tabela">
+    <thead>
+      <tr><th>Competência</th><th>Valor</th><th>Observação</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for item in reposicao.lancamentos.all %}
+      <tr>
+        <td>{{ item.competencia }}</td>
+        <td>R$ {{ item.valor }}</td>
+        <td>{{ item.observacao|default:"—" }}</td>
+        <td>
+          {% if reposicao.pode_registrar_pagamento %}
+          <form method="post" action="{% url 'validacao:reposicao_lancamento_excluir' declaracao.pk item.pk %}" class="inline" onsubmit="return confirm('Excluir este lançamento?');">
+            {% csrf_token %}
+            <button class="link-acao">Excluir</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if reposicao.pode_registrar_pagamento %}
+  <form method="post" action="{% url 'validacao:reposicao_pagamento' declaracao.pk %}" enctype="multipart/form-data" class="grade-form" style="max-width: 640px; margin-top: 12px;">
+    {% csrf_token %}
+    <label class="rotulo">Competência
+      <input class="campo" name="competencia_lancamento" placeholder="07/2026">
+    </label>
+    <label class="rotulo">Valor deste lançamento
+      <input class="campo" name="valor_lancamento" placeholder="{{ reposicao.saldo }}">
+    </label>
+    <label class="rotulo" style="grid-column: 1 / -1;">Observação
+      <input class="campo" name="pagamento_obs">
+    </label>
+    {% if reposicao.forma_pagamento == "gru" %}
+    <label class="rotulo" style="grid-column: 1 / -1;">Comprovante da GRU
+      <input class="campo" type="file" name="comprovante" accept=".pdf,.jpg,.jpeg,.png">
+    </label>
+    {% endif %}
+    <div class="acoes" style="grid-column: 1 / -1;">
+      {% if reposicao.forma_pagamento == "gru" %}
+      <button class="botao-secundario" name="acao" value="orientar_gru">Registrar orientação GRU</button>
+      {% endif %}
+      <button class="botao-secundario" name="acao" value="lancar">Registrar lançamento</button>
+      <button class="botao-primario" name="acao" value="quitar" {% if not reposicao.pode_quitar %}disabled title="Quite só quando o saldo for R$ 0,00"{% endif %}>Marcar reposição quitada</button>
+    </div>
+  </form>
+  {% if not reposicao.pode_quitar %}
+  <p class="ajuda">A quitação só libera quando o saldo a lançar for R$ 0,00 (hoje R$ {{ reposicao.saldo }}).</p>
+  {% endif %}
+  {% if reposicao.comprovante %}
+  <p class="ajuda">Comprovante atual: <a href="{{ reposicao.comprovante.url }}" target="_blank" rel="noopener">{{ reposicao.comprovante_nome|default:"arquivo" }}</a></p>
+  {% endif %}
+  {% endif %}
+
+  {% if reposicao.etapa == "quitada" %}
+  <p class="ajuda">Quitada em {{ reposicao.quitada_em|date:"d/m/Y H:i"|default:"—" }}.</p>
+  {% endif %}
+</section>

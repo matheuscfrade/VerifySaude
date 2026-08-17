@@ -44,7 +44,7 @@
         {{ d.rotulo_avaliacao }}
         {% if d.avaliacao_vigente %}
           {% with memoria=d.memoria_vigente %}
-            {% if memoria and not memoria.aprovado %} de R$ {{ memoria.valor_a_ressarcir }}{% endif %}
+            {% if memoria and not memoria.aprovado %} de R$ {{ memoria.valor_a_devolver }}{% endif %}
           {% endwith %}
         {% endif %}
       </td>
@@ -67,7 +67,7 @@
 <section class="legenda-situacao" aria-labelledby="legenda-situacao-titulo">
   <header class="legenda-situacao__cab">
     <h2 id="legenda-situacao-titulo">O que significa cada situação</h2>
-    <p class="ajuda">A declaração segue este caminho. A coluna Avaliação só aparece depois do parecer. Se for devolvida, o resultado anterior deixa de valer.</p>
+    <p class="ajuda">A declaração segue este caminho. A coluna Avaliação só é preenchida depois que a Gestão de Pessoas emite o parecer. Se for devolvida, o resultado anterior deixa de valer.</p>
   </header>
   <div class="legenda-situacao__grupos">
     {% for titulo, itens in legenda_grupos %}

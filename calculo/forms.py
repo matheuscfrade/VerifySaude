@@ -34,6 +34,17 @@ class FaixaPerCapitaForm(forms.ModelForm):
         }
 
 
+class ImportarTabelaForm(forms.Form):
+    fundamento_legal = forms.CharField(
+        required=False,
+        widget=Campo(),
+        help_text="Se vazio, usa o valor da aba dados da planilha.",
+    )
+    vigencia_inicio = forms.DateField(required=False, widget=CampoData(), input_formats=["%d/%m/%Y", "%d/%m/%y", "%Y-%m-%d"])
+    vigencia_fim = forms.DateField(required=False, widget=CampoData(), input_formats=["%d/%m/%Y", "%d/%m/%y", "%Y-%m-%d"])
+    arquivo = forms.FileField(widget=forms.ClearableFileInput(attrs={"class": "campo", "accept": ".xlsx"}))
+
+
 FaixaFormSet = inlineformset_factory(
     TabelaPerCapita,
     FaixaPerCapita,

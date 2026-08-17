@@ -1,6 +1,13 @@
 from django.contrib import admin
 
-from .models import LoteImportacao
+from .models import LoteImportacao, RubricaFolha
+
+
+@admin.register(RubricaFolha)
+class RubricaAdmin(admin.ModelAdmin):
+    list_display = ("codigo", "nome", "papel", "ativo", "oficial")
+    list_filter = ("papel", "ativo", "oficial")
+    search_fields = ("codigo", "nome")
 
 
 @admin.register(LoteImportacao)
